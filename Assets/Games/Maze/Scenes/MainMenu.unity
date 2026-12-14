@@ -390,7 +390,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 05d70cabdcc40ab4c9473b380671b32e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gameScene: MainMenu
+  gameScene: Main
 --- !u!4 &380312525
 Transform:
   m_ObjectHideFlags: 0

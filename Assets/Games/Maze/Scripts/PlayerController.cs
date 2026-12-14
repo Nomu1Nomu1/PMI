@@ -23,7 +23,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        if (!alive) return;
+        if (!alive || GameManager.Instance.IsPaused) return; // saat pause, abaikan input (tombol Spasi tetap terbaca walau timeScale = 0)
 
         if (Input.GetKeyDown(KeyCode.Space) && activeBomb == null) // null-check Unity aman setelah Destroy
             activeBomb = Instantiate(bombPrefab, GridMap.Instance.CellToWorld(mover.Cell), Quaternion.identity);
