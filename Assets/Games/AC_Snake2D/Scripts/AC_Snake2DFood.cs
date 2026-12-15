@@ -65,6 +65,8 @@ public class AC_Snake2DFood : MonoBehaviour
 
     void Update()
     {
+        if (!AC_Snake2DGameManager.IsPlaying) return;
+
         for (int i = 0; i < foods.Count; i++)
         {
             float s = foodScale * (1f + 0.15f * Mathf.Sin(Time.time * 5f + i));

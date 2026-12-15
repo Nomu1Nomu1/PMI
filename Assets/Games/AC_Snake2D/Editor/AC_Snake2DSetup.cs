@@ -111,6 +111,7 @@ public static class AC_Snake2DSetup
         camScript.target = headGo.transform;
 
         CreateBotSpawner(food, circle);
+        BuildMenus(gm, GameObject.Find("AC_Canvas").transform);
 
         // EventSystem
         if (Object.FindObjectOfType<EventSystem>() == null)
@@ -172,6 +173,132 @@ public static class AC_Snake2DSetup
         }
         sp.headSprites = heads.ToArray();
         sp.bodySprites = bodies.ToArray();
+    }
+
+    [MenuItem("AC Snake2D/Tambah Menu Play dan Pause ke Scene Ini")]
+    public static void AddMenusToScene()
+    {
+        AC_Snake2DGameManager gm = Object.FindObjectOfType<AC_Snake2DGameManager>();
+        Canvas canvas = Object.FindObjectOfType<Canvas>();
+        if (gm == null || canvas == null)
+        {
+            EditorUtility.DisplayDialog("AC Snake2D", "Buka scene game ular dulu (harus ada AC_Snake2DGameManager dan Canvas).", "OK");
+            return;
+        }
+        if (gm.menuPanel != null)
+        {
+            EditorUtility.DisplayDialog("AC Snake2D", "Menu Play dan Pause sudah ada di scene ini.", "OK");
+            return;
+        }
+        BuildMenus(gm, canvas.transform);
+        EditorUtility.SetDirty(gm);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        EditorUtility.DisplayDialog("AC Snake2D", "Menu Play dan Pause ditambahkan. Tekan Ctrl+S, lalu Play.", "OK");
+    }
+
+    static Sprite LoadButtonSprite(string name)
+    {
+        string path = SpriteDir + "/" + name + ".png";
+        if (!File.Exists(path)) return null;
+        AssetDatabase.ImportAsset(path);
+        TextureImporter imp = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (imp != null && imp.textureType != TextureImporterType.Sprite)
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.alphaIsTransparency = true;
+            imp.mipmapEnabled = false;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    static GameObject MakePanel(Transform parent, string name, Color color)
+    {
+        GameObject panel = new GameObject(name, typeof(RectTransform), typeof(Image));
+        panel.transform.SetParent(parent, false);
+        RectTransform rt = panel.GetComponent<RectTransform>();
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+        panel.GetComponent<Image>().color = color;
+        return panel;
+    }
+
+    static Button MakeImageButton(Transform parent, string name, Sprite sprite, string label, Color fallback,
+        Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        RectTransform rt = go.GetComponent<RectTransform>();
+        rt.anchorMin = rt.anchorMax = rt.pivot = anchor;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+
+        Image img = go.GetComponent<Image>();
+        if (sprite != null)
+        {
+            img.sprite = sprite;
+            img.color = Color.white;
+            img.preserveAspect = true;
+        }
+        else
+        {
+            img.color = fallback;
+            MakeText(go.transform, "Label", label, 44, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), Vector2.zero, size);
+        }
+
+        Button btn = go.GetComponent<Button>();
+        btn.targetGraphic = img;
+        return btn;
+    }
+
+    static void BuildMenus(AC_Snake2DGameManager gm, Transform c)
+    {
+        Sprite play = LoadButtonSprite("AC_BtnPlay");
+        Sprite resume = LoadButtonSprite("AC_BtnResume");
+        Sprite home = LoadButtonSprite("AC_BtnHome");
+        Sprite pause = LoadButtonSprite("AC_BtnPause");
+        Vector2 mid = new Vector2(0.5f, 0.5f);
+
+        // Tombol Home di panel Game Over
+        if (gm.gameOverPanel != null)
+        {
+            Button gh = MakeImageButton(gm.gameOverPanel.transform, "HomeButton", home, "Menu",
+                new Color(0.85f, 0.3f, 0.3f), mid, new Vector2(0f, -230f), new Vector2(420f, 140f));
+            UnityEventTools.AddPersistentListener(gh.onClick, new UnityAction(gm.GoHome));
+        }
+
+        // Tombol Pause di layar
+        Button pb = MakeImageButton(c, "PauseButton", pause, "II", new Color(0.25f, 0.32f, 0.45f),
+            new Vector2(0.5f, 1f), new Vector2(0f, -20f), new Vector2(96f, 96f));
+        UnityEventTools.AddPersistentListener(pb.onClick, new UnityAction(gm.PauseGame));
+
+        // Panel Pause
+        GameObject pausePanel = MakePanel(c, "PausePanel", new Color(0f, 0f, 0f, 0.75f));
+        MakeText(pausePanel.transform, "PauseTitle", "PAUSE", 96, TextAnchor.MiddleCenter,
+            mid, new Vector2(0f, 190f), new Vector2(1000f, 140f));
+        Button rb = MakeImageButton(pausePanel.transform, "ResumeButton", resume, "Lanjut",
+            new Color(0.25f, 0.55f, 0.9f), mid, new Vector2(0f, 20f), new Vector2(420f, 140f));
+        UnityEventTools.AddPersistentListener(rb.onClick, new UnityAction(gm.ResumeGame));
+        Button hb = MakeImageButton(pausePanel.transform, "HomeButton", home, "Menu",
+            new Color(0.85f, 0.3f, 0.3f), mid, new Vector2(0f, -150f), new Vector2(420f, 140f));
+        UnityEventTools.AddPersistentListener(hb.onClick, new UnityAction(gm.GoHome));
+        gm.pausePanel = pausePanel;
+        pausePanel.SetActive(false);
+
+        // Menu awal (paling depan)
+        GameObject menu = MakePanel(c, "MenuPanel", new Color(0.04f, 0.06f, 0.10f, 0.95f));
+        MakeText(menu.transform, "Title", "ULAR 2D", 130, TextAnchor.MiddleCenter,
+            mid, new Vector2(0f, 190f), new Vector2(1400f, 200f));
+        MakeText(menu.transform, "Subtitle", "Makan, tumbuh, dan jadilah ular terpanjang!", 38, TextAnchor.MiddleCenter,
+            mid, new Vector2(0f, 70f), new Vector2(1400f, 70f));
+        Button plb = MakeImageButton(menu.transform, "PlayButton", play, "MAIN", new Color(0.2f, 0.7f, 0.3f),
+            mid, new Vector2(0f, -90f), new Vector2(480f, 160f));
+        UnityEventTools.AddPersistentListener(plb.onClick, new UnityAction(gm.StartGame));
+        gm.menuPanel = menu;
     }
 
     static void BuildUI(AC_Snake2DGameManager gm)

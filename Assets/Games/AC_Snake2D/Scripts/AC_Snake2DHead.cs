@@ -76,7 +76,7 @@ public class AC_Snake2DHead : MonoBehaviour
 
     void Update()
     {
-        if (!alive) return;
+        if (!alive || !AC_Snake2DGameManager.IsPlaying) return;
 
         TurnToMouse();
         transform.position += transform.right * speed * Time.deltaTime;

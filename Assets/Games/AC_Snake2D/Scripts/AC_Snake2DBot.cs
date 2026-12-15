@@ -62,7 +62,7 @@ public class AC_Snake2DBot : MonoBehaviour
 
     void Update()
     {
-        if (!alive) return;
+        if (!alive || !AC_Snake2DGameManager.IsPlaying) return;
 
         avoidTimer -= Time.deltaTime;
         thinkTimer -= Time.deltaTime;
