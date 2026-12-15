@@ -41,6 +41,14 @@ namespace Snake2048
         [SerializeField] private TMP_Text winText;
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private TMP_Text nextLevelButtonText;
+        [Header("Audio")]
+        [SerializeField] private AudioSource sfxSource;
+        [SerializeField] private AudioClip slideClip;
+        [SerializeField] private AudioClip mergeClip;
+        [SerializeField] private AudioClip eatClip;
+        [SerializeField] private AudioClip bumpClip;
+        [SerializeField] private AudioClip undoClip;
+        [SerializeField] private AudioClip winClip;
 
         private readonly Dictionary<Vector2Int, AnimalTile> animals = new Dictionary<Vector2Int, AnimalTile>();
         private readonly Dictionary<Vector2Int, CrateTile> crates = new Dictionary<Vector2Int, CrateTile>();
@@ -53,7 +61,6 @@ namespace Snake2048
         private int currentLevelIndex;
         private int eaten;
         private LevelData activeData;
-
         public bool IsFinished { get; private set; }
         public bool IsCrushed { get; private set; }
         public bool IsInputBlocked { get; set; }
@@ -86,8 +93,15 @@ namespace Snake2048
             if (IsFinished || IsCrushed || snake.IsMoving) return;
 
             Vector2Int slideDir = ReadSlideInput();
+
             if (slideDir != Vector2Int.zero)
                 SlideTiles(slideDir);
+        }
+
+        private void PlaySfx(AudioClip clip)
+        {
+            if (sfxSource != null && clip != null)
+                sfxSource.PlayOneShot(clip);
         }
 
         private static Vector2Int ReadSlideInput()
@@ -210,6 +224,7 @@ namespace Snake2048
         {
             var headToTail = snake.Cells;
             var tailToHead = new Vector2Int[headToTail.Count];
+
             for (int i = 0; i < headToTail.Count; i++)
                 tailToHead[i] = headToTail[headToTail.Count - 1 - i];
 
@@ -239,6 +254,8 @@ namespace Snake2048
         public void Undo()
         {
             if (undoStack.Count == 0) return;
+
+            PlaySfx(undoClip);
 
             UndoSnapshot snap = undoStack.Pop();
             ClearLevelObjects();
@@ -274,6 +291,7 @@ namespace Snake2048
                 for (int y = startY; y != endY; y += stepY)
                 {
                     var cell = new Vector2Int(x, y);
+
                     if (!animals.TryGetValue(cell, out AnimalTile tile)) continue;
 
                     Vector2Int cur = cell;
@@ -282,6 +300,7 @@ namespace Snake2048
                     while (true)
                     {
                         Vector2Int next = cur + dir;
+
                         if (!grid.InBounds(next)) break;
                         if (holes.ContainsKey(next) || keyholes.ContainsKey(next) || crates.ContainsKey(next)) break;
 
@@ -296,6 +315,7 @@ namespace Snake2048
                             else
                             {
                                 Effects2D.SpawnBump(grid.CellToWorld(next) - (Vector3)(Vector2)dir * 0.4f);
+                                PlaySfx(bumpClip);
                             }
                             break;
                         }
@@ -311,11 +331,13 @@ namespace Snake2048
                     if (mergeTarget != null)
                     {
                         merged.Add(cur);
+
                         int newNumber = tile.Number * 2;
                         dynamicObjects.Remove(tile.gameObject);
                         Destroy(tile.gameObject);
                         mergeTarget.Upgrade(newNumber, GetSpriteForNumber(newNumber));
                         Effects2D.SpawnMerge(grid.CellToWorld(cur));
+                        PlaySfx(mergeClip);
                     }
                     else
                     {
@@ -331,6 +353,8 @@ namespace Snake2048
                 return;
             }
 
+            PlaySfx(slideClip);
+
             if (crushed)
             {
                 IsCrushed = true;
@@ -340,6 +364,7 @@ namespace Snake2048
         }
 
         public AnimalTile GetAnimalAt(Vector2Int c) => animals.TryGetValue(c, out AnimalTile t) ? t : null;
+
         public bool HasCrateAt(Vector2Int c) => crates.ContainsKey(c);
 
         public bool IsBlockedByHoleOrKeyhole(Vector2Int c) =>
@@ -350,6 +375,7 @@ namespace Snake2048
         public bool TryPushCrate(Vector2Int crateCell, Vector2Int dir, List<Vector2Int> snakeCells)
         {
             Vector2Int target = crateCell + dir;
+
             if (!grid.InBounds(target)) return false;
             if (animals.ContainsKey(target) || crates.ContainsKey(target) || keyholes.ContainsKey(target))
                 return false;
@@ -374,6 +400,7 @@ namespace Snake2048
 
         public void Eat(AnimalTile t)
         {
+            PlaySfx(eatClip);
             Effects2D.SpawnEat(t.transform.position);
             remaining.Remove(t.Number);
             animals.Remove(t.Cell);
@@ -382,6 +409,7 @@ namespace Snake2048
             eaten++;
 
             var unlocked = new List<Vector2Int>();
+
             foreach (var kv in keyholes)
             {
                 kv.Value.UpdateProgress(eaten);
@@ -399,13 +427,16 @@ namespace Snake2048
             if (remaining.Count == 0)
             {
                 IsFinished = true;
+
                 bool hasNext = currentLevelIndex + 1 < levels.Length;
+
                 if (winText != null)
                     winText.text = hasNext ? "Level Complete!" : "All Levels Complete!";
                 if (nextLevelButtonText != null)
                     nextLevelButtonText.text = hasNext ? "Next Level" : "Play Again";
                 if (winPanel != null)
                     winPanel.SetActive(true);
+                    PlaySfx(winClip);
             }
         }
 
@@ -441,6 +472,7 @@ namespace Snake2048
                 Destroy(targetRow.GetChild(i).gameObject);
 
             var uniqueTargets = new List<int>();
+
             foreach (int num in remaining)
             {
                 if (!uniqueTargets.Contains(num))
@@ -468,6 +500,7 @@ namespace Snake2048
                 txtRect.offsetMax = Vector2.zero;
 
                 var tmp = txtGo.AddComponent<TextMeshProUGUI>();
+
                 if (goalText != null) tmp.font = goalText.font;
                 tmp.fontSize = num >= 100 ? 20f : 26f;
                 tmp.fontStyle = FontStyles.Bold;
@@ -483,6 +516,7 @@ namespace Snake2048
                 Destroy(progressSegmentsParent.GetChild(i).gameObject);
 
             int total = activeData.goalNumbers.Length;
+
             for (int i = 0; i < total; i++)
             {
                 var segGo = new GameObject("Segment_" + (i + 1));

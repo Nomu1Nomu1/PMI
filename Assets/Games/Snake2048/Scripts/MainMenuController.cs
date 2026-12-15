@@ -37,6 +37,11 @@ namespace Snake2048
         [SerializeField] private Button nextLanguageButton;
         [SerializeField] private TMP_Text languageText;
 
+        [Header("Audio Sources")]
+        [SerializeField] private AudioSource sfxSource;
+        [SerializeField] private AudioSource musicSource;
+        [SerializeField] private AudioSource ambientSource;
+
         private static readonly string[] Languages = { "English", "Indonesia" };
         private int languageIndex;
 
@@ -57,6 +62,14 @@ namespace Snake2048
             InitSlider(sfxSlider, sfxValueText, "SfxVolume", 0.5f);
             InitSlider(musicSlider, musicValueText, "MusicVolume", 0.5f);
             InitSlider(ambientSlider, ambientValueText, "AmbientVolume", 0.5f);
+
+            if (sfxSource != null) sfxSource.volume = sfxSlider != null ? sfxSlider.value : 0.5f;
+            if (musicSource != null) musicSource.volume = musicSlider != null ? musicSlider.value : 0.5f;
+            if (ambientSource != null) ambientSource.volume = ambientSlider != null ? ambientSlider.value : 0.5f;
+
+            if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(v => { if (sfxSource != null) sfxSource.volume = v; });
+            if (musicSlider != null) musicSlider.onValueChanged.AddListener(v => { if (musicSource != null) musicSource.volume = v; });
+            if (ambientSlider != null) ambientSlider.onValueChanged.AddListener(v => { if (ambientSource != null) ambientSource.volume = v; });
 
             if (swapControlsToggle != null)
             {
@@ -83,6 +96,7 @@ namespace Snake2048
         private static void InitSlider(Slider slider, TMP_Text valueText, string prefsKey, float defaultVal)
         {
             if (slider == null) return;
+
             float saved = PlayerPrefs.GetFloat(prefsKey, defaultVal);
             slider.value = saved;
             if (valueText != null) valueText.text = Mathf.RoundToInt(saved * 100f).ToString();

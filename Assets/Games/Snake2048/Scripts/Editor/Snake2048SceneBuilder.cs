@@ -454,6 +454,7 @@ namespace Snake2048.EditorTools
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             camGo.transform.position = new Vector3(0f, 0f, -10f);
             var cam = camGo.AddComponent<Camera>();
+            camGo.AddComponent<AudioListener>();
             cam.orthographic = true;
             cam.orthographicSize = 3.2f;
             cam.clearFlags = CameraClearFlags.SolidColor;

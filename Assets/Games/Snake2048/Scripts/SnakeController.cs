@@ -10,6 +10,10 @@ namespace Snake2048
         [SerializeField] private Transform head;
         [SerializeField] private Transform bodyPrefab;
         [SerializeField] private Transform tailPrefab;
+
+        [Header("Audio")]
+        [SerializeField] private AudioSource sfxSource;
+        [SerializeField] private AudioClip moveClip;
         [SerializeField] private float moveDuration = 0.10f;
 
         private readonly List<Vector2Int> cells = new List<Vector2Int>();   // [0] = head
@@ -31,11 +35,13 @@ namespace Snake2048
         public Vector2Int FacingDir => facingDir;
         public List<Vector2Int> Cells => cells;
 
+
         private void Awake()
         {
             if (head != null) headBaseScale = head.localScale;
             EnsureBodyLine();
         }
+
 
         private void EnsureBodyLine()
         {
@@ -51,8 +57,11 @@ namespace Snake2048
             bodyLine.sortingLayerName = "S2048_Snake";
             bodyLine.sortingOrder = 0;
 
+
             Shader shader = Shader.Find("Sprites/Default");
+
             if (shader != null) bodyLine.material = new Material(shader);
+
 
             var grad = new Gradient();
             grad.SetKeys(
@@ -65,6 +74,7 @@ namespace Snake2048
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             bodyLine.colorGradient = grad;
         }
+
 
         public void Init(Vector2Int[] startCells, Vector2Int startDir)
         {
@@ -85,6 +95,7 @@ namespace Snake2048
             punchTimer = 0f;
 
             facingDir = startDir == Vector2Int.zero ? Vector2Int.down : startDir;
+
             float angle = DirectionToAngle(facingDir);
             targetHeadRot = Quaternion.Euler(0f, 0f, angle);
             startHeadRot = targetHeadRot;
@@ -100,6 +111,7 @@ namespace Snake2048
             UpdateBodyLine();
         }
 
+
         private Transform CreateSegmentAnchor(Vector3 pos)
         {
             var go = new GameObject("SegAnchor");
@@ -108,7 +120,9 @@ namespace Snake2048
             return go.transform;
         }
 
+
         public bool ContainsCell(Vector2Int c) => cells.Contains(c);
+
 
         public void SetCrushed(bool crushed)
         {
@@ -116,11 +130,14 @@ namespace Snake2048
             if (bodyLine != null) bodyLine.enabled = !crushed;
         }
 
+
         private void Update()
         {
             if (level.IsInputBlocked || level.IsCrushed) return;
 
+
             Vector2Int input = ReadSnakeInput();
+
             if (input != Vector2Int.zero)
             {
                 if (isMoving) queuedDir = input;
@@ -130,6 +147,7 @@ namespace Snake2048
             if (isMoving)
             {
                 moveTimer += Time.deltaTime;
+
                 float t = Mathf.Clamp01(moveTimer / moveDuration);
                 float eased = t * t * (3f - 2f * t);
 
@@ -165,6 +183,7 @@ namespace Snake2048
             }
         }
 
+
         private void UpdateBodyLine()
         {
             if (bodyLine == null || cells.Count == 0) return;
@@ -175,6 +194,7 @@ namespace Snake2048
                 bodyLine.SetPosition(i + 1, segments[i].position);
         }
 
+
         private static Vector2Int ReadSnakeInput()
         {
             if (Input.GetKeyDown(KeyCode.W)) return Vector2Int.up;
@@ -184,23 +204,30 @@ namespace Snake2048
             return Vector2Int.zero;
         }
 
+
         private void TryMove(Vector2Int dir)
         {
             if (level.IsFinished || level.IsInputBlocked || level.IsCrushed) return;
 
+
             Vector2Int next = cells[0] + dir;
+
             if (!grid.InBounds(next)) return;
             if (level.IsBlockedByHoleOrKeyhole(next)) return;
 
+
             AnimalTile animal = level.GetAnimalAt(next);
             bool grow = animal != null;
+
             if (grow && !level.CanEat(animal.Number))
             {
                 Effects2D.SpawnBump(grid.CellToWorld(next));
                 return;
             }
 
+
             int solid = grow ? cells.Count : cells.Count - 1;
+
             for (int i = 0; i < solid; i++)
                 if (cells[i] == next) return;
 
@@ -218,6 +245,7 @@ namespace Snake2048
             {
                 level.Eat(animal);
                 punchTimer = 0.16f;
+
                 Vector3 tailStart = segments.Count > 0 ? segments[segments.Count - 1].position : head.position;
                 segments.Add(CreateSegmentAnchor(tailStart));
                 fromPositions.Add(tailStart);
@@ -235,7 +263,9 @@ namespace Snake2048
             targetHeadRot = Quaternion.Euler(0f, 0f, DirectionToAngle(dir));
             moveTimer = 0f;
             isMoving = true;
+            
         }
+
 
         private static float DirectionToAngle(Vector2Int dir)
         {
