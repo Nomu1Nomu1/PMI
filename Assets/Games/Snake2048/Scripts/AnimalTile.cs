@@ -54,7 +54,7 @@ namespace Snake2048
             if (isSliding)
             {
                 transform.position = Vector3.MoveTowards(transform.position, targetWorldPos, 16f * Time.deltaTime);
-                if ((transform.position - targetWorldPos).sqrMagnitude < 0.0001f)
+                if ((transform.position - targetWorldPos).sqrMagnitude < 1f)
                 {
                     transform.position = targetWorldPos;
                     isSliding = false;
