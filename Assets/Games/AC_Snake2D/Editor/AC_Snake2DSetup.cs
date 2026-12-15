@@ -14,10 +14,24 @@ using UnityEngine.InputSystem.UI;
 // Membangun scene game ular 2D otomatis. Menu: AC Snake2D > Buat Scene Game
 public static class AC_Snake2DSetup
 {
-    const string Root = "Assets/AC_Snake2D";
-    const string SceneDir = Root + "/Scenes";
-    const string SpriteDir = Root + "/Sprites";
-    const string ScenePath = SceneDir + "/AC_Snake2D.unity";
+    // Lokasi folder game dicari otomatis dari posisi script, jadi bebas ditaruh di mana saja.
+    static string Root
+    {
+        get
+        {
+            string[] g = AssetDatabase.FindAssets("AC_Snake2DHead t:MonoScript");
+            if (g.Length > 0)
+            {
+                string dir = Path.GetDirectoryName(AssetDatabase.GUIDToAssetPath(g[0])).Replace('\\', '/');
+                if (dir.EndsWith("/Scripts")) dir = dir.Substring(0, dir.Length - "/Scripts".Length);
+                return dir;
+            }
+            return "Assets/AC_Snake2D";
+        }
+    }
+    static string SceneDir { get { return Root + "/Scenes"; } }
+    static string SpriteDir { get { return Root + "/Art"; } }
+    static string ScenePath { get { return SceneDir + "/AC_Snake2D.unity"; } }
     const float ArenaHalf = 30f;
 
     [InitializeOnLoadMethod]
@@ -96,6 +110,8 @@ public static class AC_Snake2DSetup
 
         camScript.target = headGo.transform;
 
+        CreateBotSpawner(food, circle);
+
         // EventSystem
         if (Object.FindObjectOfType<EventSystem>() == null)
         {
@@ -116,6 +132,46 @@ public static class AC_Snake2DSetup
 
         EditorUtility.DisplayDialog("AC Snake2D",
             "Scene siap: " + ScenePath + "\nTekan tombol Play. Gerakkan mouse untuk mengarahkan ular.", "OK");
+    }
+
+    [MenuItem("AC Snake2D/Tambah Bot ke Scene Ini")]
+    public static void AddBotsToScene()
+    {
+        AC_Snake2DFood food = Object.FindObjectOfType<AC_Snake2DFood>();
+        if (food == null)
+        {
+            EditorUtility.DisplayDialog("AC Snake2D", "Scene ini belum punya AC_Snake2DFood. Buka scene game ular dulu.", "OK");
+            return;
+        }
+        if (Object.FindObjectOfType<AC_Snake2DBotSpawner>() != null)
+        {
+            EditorUtility.DisplayDialog("AC Snake2D", "Spawner bot sudah ada di scene ini.", "OK");
+            return;
+        }
+        CreateBotSpawner(food, food.foodSprite);
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        EditorUtility.DisplayDialog("AC Snake2D", "Spawner bot ditambahkan. Tekan Ctrl+S untuk menyimpan, lalu Play.", "OK");
+    }
+
+    static void CreateBotSpawner(AC_Snake2DFood food, Sprite circle)
+    {
+        GameObject go = new GameObject("AC_Snake2DBotSpawner");
+        AC_Snake2DBotSpawner sp = go.AddComponent<AC_Snake2DBotSpawner>();
+        sp.food = food;
+        sp.circleSprite = circle;
+        sp.arenaHalfSize = ArenaHalf;
+
+        string[] names = { "Biru", "Kuning", "Ungu" };
+        List<Sprite> heads = new List<Sprite>();
+        List<Sprite> bodies = new List<Sprite>();
+        foreach (string n in names)
+        {
+            Sprite h = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "/AC_SnakeHead_" + n + ".png");
+            Sprite b = AssetDatabase.LoadAssetAtPath<Sprite>(SpriteDir + "/AC_SnakeBody_" + n + ".png");
+            if (h != null && b != null) { heads.Add(h); bodies.Add(b); }
+        }
+        sp.headSprites = heads.ToArray();
+        sp.bodySprites = bodies.ToArray();
     }
 
     static void BuildUI(AC_Snake2DGameManager gm)

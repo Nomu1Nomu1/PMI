@@ -326,7 +326,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 48
     m_Alignment: 0
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -397,7 +397,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 96
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -885,13 +885,28 @@ MonoBehaviour:
   arenaHalfSize: 30
   foodScale: 0.4
   foodSprite: {fileID: 21300000, guid: ccf1d8a7f1b7ac84a9b401a6475e9e6d, type: 3}
+  tintFood: 1
   colors:
   - {r: 1, g: 0.35, b: 0.35, a: 1}
   - {r: 1, g: 0.85, b: 0.2, a: 1}
   - {r: 0.4, g: 0.8, b: 1, a: 1}
   - {r: 0.9, g: 0.5, b: 1, a: 1}
   - {r: 1, g: 0.6, b: 0.2, a: 1}
+  fruitSprites:
+  - {fileID: 21300000, guid: 5610765de000ca143a3287f7435fe372, type: 3}
+  - {fileID: 21300000, guid: f379a8b81a624ec47ab4fe1c0abcb780, type: 3}
+  - {fileID: 21300000, guid: 3a9af18134583d947bfe231329d8c723, type: 3}
+  - {fileID: 21300000, guid: 8803cf57bb542c14e8779790102456b4, type: 3}
+  fruitCount: 20
+  fruitScale: 0.7
+  fruitGrow: 2
+  fruitLifeMin: 6
+  fruitLifeMax: 12
+  fruitHiddenMin: 1
+  fruitHiddenMax: 5
+  blinkTime: 2
   foods: []
+  fruits: []
 --- !u!4 &1069999923
 Transform:
   m_ObjectHideFlags: 0
@@ -951,8 +966,12 @@ MonoBehaviour:
   selfHitDistance: 0.5
   skipSegments: 4
   segmentSprite: {fileID: 21300000, guid: ccf1d8a7f1b7ac84a9b401a6475e9e6d, type: 3}
+  headSprite: {fileID: 21300000, guid: 7032ead5124080344903b63dff4fb73b, type: 3}
+  bodySprite: {fileID: 21300000, guid: 645e7ce7c61260f488242e88cb84eaab, type: 3}
+  showEyes: 1
   food: {fileID: 1069999922}
   gameManager: {fileID: 1650459986}
+  botHitDistance: 0.6
 --- !u!212 &1150061942
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -1266,6 +1285,64 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1350844775
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1350844777}
+  - component: {fileID: 1350844776}
+  m_Layer: 0
+  m_Name: AC_Snake2DBotSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1350844776
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350844775}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 651e076c71caf3340af1b7543acdc7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  botCount: 10
+  respawnDelay: 1.5
+  arenaHalfSize: 30
+  minSpawnDistance: 12
+  food: {fileID: 1069999922}
+  circleSprite: {fileID: 21300000, guid: ccf1d8a7f1b7ac84a9b401a6475e9e6d, type: 3}
+  headSprites:
+  - {fileID: 21300000, guid: 7032ead5124080344903b63dff4fb73b, type: 3}
+  - {fileID: 21300000, guid: 753c97c4cf175f84ca9287b4b3fa9b05, type: 3}
+  - {fileID: 21300000, guid: 19ddac6cdb90c524fa014545751c9aa0, type: 3}
+  bodySprites:
+  - {fileID: 21300000, guid: b5b89bc988abb0141aa2a45610909212, type: 3}
+  - {fileID: 21300000, guid: 823c6e6983ca9544186547c045fdc364, type: 3}
+  - {fileID: 21300000, guid: cbe2eb27d407ab1448c8ca4f2201e202, type: 3}
+--- !u!4 &1350844777
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1350844775}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1615325804
 GameObject:
   m_ObjectHideFlags: 0
@@ -1337,7 +1414,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 52
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -1456,7 +1533,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 44
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -1484,3 +1561,4 @@ SceneRoots:
   - {fileID: 1069999923}
   - {fileID: 1150061943}
   - {fileID: 511767307}
+  - {fileID: 1350844777}
