@@ -163,3 +163,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   points: 50
+  collectSound: {fileID: 8300000, guid: 5cf69ed5b007a144d860009823046162, type: 3}
