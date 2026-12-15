@@ -41,6 +41,7 @@ namespace Snake2048
         [SerializeField] private AudioSource sfxSource;
         [SerializeField] private AudioSource musicSource;
         [SerializeField] private AudioSource ambientSource;
+        [SerializeField] private AudioClip uiClickClip;
 
         private static readonly string[] Languages = { "English", "Indonesia" };
         private int languageIndex;
@@ -48,62 +49,68 @@ namespace Snake2048
         private void Start()
         {
             ShowMenu(true);
-            if (playButton != null) playButton.onClick.AddListener(OnPlay);
-            if (settingsButton != null) settingsButton.onClick.AddListener(() => TogglePanel(settingsPanel));
-            if (creditsButton != null) creditsButton.onClick.AddListener(() => TogglePanel(creditsPanel));
-            if (hudSettingsButton != null) hudSettingsButton.onClick.AddListener(() => TogglePause(true));
-            if (closePauseButton != null) closePauseButton.onClick.AddListener(() => TogglePause(false));
-            if (resumeButton != null) resumeButton.onClick.AddListener(() => TogglePause(false));
-            if (pauseSettingsButton != null) pauseSettingsButton.onClick.AddListener(() => TogglePanel(settingsPanel));
-            if (titleScreenButton != null) titleScreenButton.onClick.AddListener(() => ShowMenu(true));
-            if (closeSettingsButton != null) closeSettingsButton.onClick.AddListener(() => settingsPanel.SetActive(false));
-            if (closeCreditsButton != null) closeCreditsButton.onClick.AddListener(() => creditsPanel.SetActive(false));
+            WireButton(playButton, OnPlay);
+            WireButton(settingsButton, () => TogglePanel(settingsPanel));
+            WireButton(creditsButton, () => TogglePanel(creditsPanel));
+            WireButton(hudSettingsButton, () => TogglePause(true));
+            WireButton(closePauseButton, () => TogglePause(false));
+            WireButton(resumeButton, () => TogglePause(false));
+            WireButton(pauseSettingsButton, () => TogglePanel(settingsPanel));
+            WireButton(titleScreenButton, () => ShowMenu(true));
+            WireButton(closeSettingsButton, () => { if (settingsPanel != null) settingsPanel.SetActive(false); });
+            WireButton(closeCreditsButton, () => { if (creditsPanel != null) creditsPanel.SetActive(false); });
 
-            InitSlider(sfxSlider, sfxValueText, "SfxVolume", 0.5f);
-            InitSlider(musicSlider, musicValueText, "MusicVolume", 0.5f);
-            InitSlider(ambientSlider, ambientValueText, "AmbientVolume", 0.5f);
+            InitSlider(sfxSlider, sfxValueText, sfxSource, "SfxVolume", 0.5f);
+            InitSlider(musicSlider, musicValueText, musicSource, "MusicVolume", 0.5f);
+            InitSlider(ambientSlider, ambientValueText, ambientSource, "AmbientVolume", 0.5f);
 
-            if (sfxSource != null) sfxSource.volume = sfxSlider != null ? sfxSlider.value : 0.5f;
-            if (musicSource != null) musicSource.volume = musicSlider != null ? musicSlider.value : 0.5f;
-            if (ambientSource != null) ambientSource.volume = ambientSlider != null ? ambientSlider.value : 0.5f;
-
-            if (sfxSlider != null) sfxSlider.onValueChanged.AddListener(v => { if (sfxSource != null) sfxSource.volume = v; });
-            if (musicSlider != null) musicSlider.onValueChanged.AddListener(v => { if (musicSource != null) musicSource.volume = v; });
-            if (ambientSlider != null) ambientSlider.onValueChanged.AddListener(v => { if (ambientSource != null) ambientSource.volume = v; });
-
-            if (swapControlsToggle != null)
-            {
-                swapControlsToggle.isOn = PlayerPrefs.GetInt("SwapControls", 0) == 1;
-                swapControlsToggle.onValueChanged.AddListener(v => PlayerPrefs.SetInt("SwapControls", v ? 1 : 0));
-            }
-            if (rapidInputsToggle != null)
-            {
-                rapidInputsToggle.isOn = PlayerPrefs.GetInt("RapidInputs", 0) == 1;
-                rapidInputsToggle.onValueChanged.AddListener(v => PlayerPrefs.SetInt("RapidInputs", v ? 1 : 0));
-            }
-            if (fullscreenToggle != null)
-            {
-                fullscreenToggle.isOn = Screen.fullScreen;
-                fullscreenToggle.onValueChanged.AddListener(v => Screen.fullScreen = v);
-            }
+            InitToggle(swapControlsToggle, "SwapControls", false, null);
+            InitToggle(rapidInputsToggle, "RapidInputs", false, null);
+            InitToggle(fullscreenToggle, "Fullscreen", Screen.fullScreen, v => Screen.fullScreen = v);
 
             languageIndex = Mathf.Clamp(PlayerPrefs.GetInt("LanguageIndex", 0), 0, Languages.Length - 1);
-            UpdateLanguageText();
-            if (prevLanguageButton != null) prevLanguageButton.onClick.AddListener(() => StepLanguage(-1));
-            if (nextLanguageButton != null) nextLanguageButton.onClick.AddListener(() => StepLanguage(1));
+            ApplyLanguage();
+            WireButton(prevLanguageButton, () => StepLanguage(-1));
+            WireButton(nextLanguageButton, () => StepLanguage(1));
         }
 
-        private static void InitSlider(Slider slider, TMP_Text valueText, string prefsKey, float defaultVal)
+        private void WireButton(Button btn, UnityEngine.Events.UnityAction action)
+        {
+            if (btn == null) return;
+            btn.onClick.AddListener(() =>
+            {
+                if (sfxSource != null && uiClickClip != null) sfxSource.PlayOneShot(uiClickClip);
+                action?.Invoke();
+            });
+        }
+
+        private static void InitSlider(Slider slider, TMP_Text valueText, AudioSource source, string prefsKey, float defaultVal)
         {
             if (slider == null) return;
 
             float saved = PlayerPrefs.GetFloat(prefsKey, defaultVal);
             slider.value = saved;
+            if (source != null) source.volume = saved;
             if (valueText != null) valueText.text = Mathf.RoundToInt(saved * 100f).ToString();
+
             slider.onValueChanged.AddListener(val =>
             {
                 PlayerPrefs.SetFloat(prefsKey, val);
+                if (source != null) source.volume = val;
                 if (valueText != null) valueText.text = Mathf.RoundToInt(val * 100f).ToString();
+            });
+        }
+
+        private static void InitToggle(Toggle toggle, string prefsKey, bool defaultVal, UnityEngine.Events.UnityAction<bool> onChanged)
+        {
+            if (toggle == null) return;
+            bool saved = PlayerPrefs.GetInt(prefsKey, defaultVal ? 1 : 0) == 1;
+            toggle.isOn = saved;
+            onChanged?.Invoke(saved);
+            toggle.onValueChanged.AddListener(v =>
+            {
+                PlayerPrefs.SetInt(prefsKey, v ? 1 : 0);
+                onChanged?.Invoke(v);
             });
         }
 
@@ -111,13 +118,51 @@ namespace Snake2048
         {
             languageIndex = (languageIndex + delta + Languages.Length) % Languages.Length;
             PlayerPrefs.SetInt("LanguageIndex", languageIndex);
-            UpdateLanguageText();
+            ApplyLanguage();
         }
 
-        private void UpdateLanguageText()
+        private void ApplyLanguage()
         {
             if (languageText != null)
                 languageText.text = Languages[languageIndex];
+
+            bool id = languageIndex == 1;
+            SetButtonText(playButton, id ? "Main" : "Play");
+            SetButtonText(settingsButton, id ? "Pengaturan" : "Settings");
+            SetButtonText(creditsButton, id ? "Kredit" : "Credits");
+            SetButtonText(resumeButton, id ? "Lanjut" : "Resume");
+            SetButtonText(pauseSettingsButton, id ? "Pengaturan" : "Settings");
+            SetButtonText(titleScreenButton, id ? "Menu Utama" : "Title screen");
+
+            if (settingsPanel != null)
+            {
+                SetChildText(settingsPanel.transform, "SettingsCard/SettingsTitle", id ? "Pengaturan" : "Settings");
+                SetChildText(settingsPanel.transform, "SettingsCard/SfxRow/Label", id ? "Volume SFX" : "SFX volume");
+                SetChildText(settingsPanel.transform, "SettingsCard/MusicRow/Label", id ? "Volume Musik" : "Music volume");
+                SetChildText(settingsPanel.transform, "SettingsCard/AmbientRow/Label", id ? "Volume Alam" : "Ambient volume");
+                SetChildText(settingsPanel.transform, "SettingsCard/SwapControlsRow/Label", id ? "Tukar kontrol" : "Swap controls");
+                SetChildText(settingsPanel.transform, "SettingsCard/RapidInputsRow/Label", id ? "Input cepat" : "Allow rapid inputs");
+                SetChildText(settingsPanel.transform, "SettingsCard/LanguageRow/Label", id ? "Bahasa" : "Language");
+                SetChildText(settingsPanel.transform, "SettingsCard/FullscreenRow/Label", id ? "Layar penuh" : "Fullscreen");
+            }
+
+            if (hudPanel != null)
+                SetChildText(hudPanel.transform, "GoalCard/GoalText", id ? "Bisa dimakan" : "Can eat these");
+        }
+
+        private static void SetButtonText(Button btn, string text)
+        {
+            if (btn == null) return;
+            var tmp = btn.GetComponentInChildren<TMP_Text>(true);
+            if (tmp != null) tmp.text = text;
+        }
+
+        private static void SetChildText(Transform root, string path, string text)
+        {
+            Transform t = root.Find(path);
+            if (t == null) return;
+            var tmp = t.GetComponent<TMP_Text>();
+            if (tmp != null) tmp.text = text;
         }
 
         private void Update()

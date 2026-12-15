@@ -466,6 +466,12 @@ namespace Snake2048.EditorTools
             esGo.AddComponent<EventSystem>();
             esGo.AddComponent<StandaloneInputModule>();
 
+            // AudioManager (Music, Ambient, SFX)
+            var audioGo = new GameObject("AudioManager");
+            var musicSource = CreateAudioSource(audioGo, $"{BasePath}/Audio/Music/bgm_meadow.wav", true);
+            var ambientSource = CreateAudioSource(audioGo, $"{BasePath}/Audio/Ambient/amb_meadow.wav", true);
+            var sfxSource = CreateAudioSource(audioGo, null, false);
+
             // Game + Snake
             var gameGo = new GameObject("Game");
             var grid = gameGo.AddComponent<GridManager>();
@@ -674,6 +680,8 @@ namespace Snake2048.EditorTools
             if (snakeTailPrefab != null)
                 snakeSo.FindProperty("tailPrefab").objectReferenceValue = snakeTailPrefab.transform;
             snakeSo.FindProperty("moveDuration").floatValue = 0.10f;
+            snakeSo.FindProperty("sfxSource").objectReferenceValue = sfxSource;
+            snakeSo.FindProperty("moveClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_move.wav");
             snakeSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire LevelManager
@@ -711,6 +719,13 @@ namespace Snake2048.EditorTools
             levelSo.FindProperty("winText").objectReferenceValue = winText;
             levelSo.FindProperty("nextLevelButton").objectReferenceValue = nextLevelBtn;
             levelSo.FindProperty("nextLevelButtonText").objectReferenceValue = nextLevelBtnText;
+            levelSo.FindProperty("sfxSource").objectReferenceValue = sfxSource;
+            levelSo.FindProperty("slideClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_slide.wav");
+            levelSo.FindProperty("mergeClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_merge.wav");
+            levelSo.FindProperty("eatClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_eat.wav");
+            levelSo.FindProperty("bumpClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_bump.wav");
+            levelSo.FindProperty("undoClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_undo.wav");
+            levelSo.FindProperty("winClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_win.wav");
             levelSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire MainMenuController
@@ -743,6 +758,10 @@ namespace Snake2048.EditorTools
             menuSo.FindProperty("prevLanguageButton").objectReferenceValue = settingsRefs.PrevLanguageButton;
             menuSo.FindProperty("nextLanguageButton").objectReferenceValue = settingsRefs.NextLanguageButton;
             menuSo.FindProperty("languageText").objectReferenceValue = settingsRefs.LanguageText;
+            menuSo.FindProperty("sfxSource").objectReferenceValue = sfxSource;
+            menuSo.FindProperty("musicSource").objectReferenceValue = musicSource;
+            menuSo.FindProperty("ambientSource").objectReferenceValue = ambientSource;
+            menuSo.FindProperty("uiClickClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>($"{BasePath}/Audio/SFX/sfx_ui_click.wav");
             menuSo.ApplyModifiedPropertiesWithoutUndo();
 
             SpawnDecorations();
@@ -916,46 +935,6 @@ namespace Snake2048.EditorTools
             return btn;
         }
 
-        // private static GameObject CreatePauseModal(
-        //     Transform parent, UiSpriteSet ui,
-        //     out Button closePauseBtn, out Button resumeBtn, out Button pauseSettingsBtn, out Button titleScreenBtn)
-        // {
-        //     var panel = CreateFullScreenPanel("PausePanel", parent, new Color(0f, 0f, 0f, 0.35f));
-
-        //     closePauseBtn = CreateUiButton("ClosePauseButton", panel.transform,
-        //         new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(88f, 88f),
-        //         ui.EdgeTabLeft, "", 24f);
-        //     var closeRect = closePauseBtn.GetComponent<RectTransform>();
-        //     closeRect.pivot = new Vector2(0f, 0.5f);
-        //     closeRect.anchoredPosition = Vector2.zero;
-        //     if (ui.ArrowBackIcon != null)
-        //     {
-        //         var backGo = new GameObject("BackIcon");
-        //         backGo.transform.SetParent(closePauseBtn.transform, false);
-        //         var backRect = backGo.AddComponent<RectTransform>();
-        //         backRect.anchorMin = Vector2.zero;
-        //         backRect.anchorMax = Vector2.one;
-        //         backRect.offsetMin = new Vector2(18f, 18f);
-        //         backRect.offsetMax = new Vector2(-18f, -18f);
-        //         var backImg = backGo.AddComponent<Image>();
-        //         backImg.sprite = ui.ArrowBackIcon;
-        //         backImg.preserveAspect = true;
-        //     }
-
-        //     resumeBtn = CreateUiButton("ResumeButton", panel.transform,
-        //         new Vector2(0.84f, 0.62f), new Vector2(0.84f, 0.62f), Vector2.zero, new Vector2(360f, 84f),
-        //         ui.PillButton, "Resume", 36f);
-        //     pauseSettingsBtn = CreateUiButton("PauseSettingsButton", panel.transform,
-        //         new Vector2(0.84f, 0.50f), new Vector2(0.84f, 0.50f), Vector2.zero, new Vector2(360f, 84f),
-        //         ui.PillButton, "Settings", 36f);
-        //     titleScreenBtn = CreateUiButton("TitleScreenButton", panel.transform,
-        //         new Vector2(0.84f, 0.38f), new Vector2(0.84f, 0.38f), Vector2.zero, new Vector2(360f, 84f),
-        //         ui.PillButton, "Title screen", 36f);
-
-        //     panel.SetActive(false);
-        //     return panel;
-        // }
-
         private static SettingsRefs CreateSettingsModal(Transform parent, UiSpriteSet ui, out GameObject panel, out Button closeBtn)
         {
             var refs = new SettingsRefs();
@@ -1099,6 +1078,7 @@ namespace Snake2048.EditorTools
                 26f, textColor, "50");
             valueTmp.GetComponent<RectTransform>().pivot = new Vector2(1f, 0.5f);
             valueTmp.alignment = TextAlignmentOptions.Right;
+            valueTmp.raycastTarget = false;
             return slider;
         }
 
@@ -1233,7 +1213,18 @@ namespace Snake2048.EditorTools
                 26f, textColor, label);
             lbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
             lbl.alignment = TextAlignmentOptions.Left;
+            lbl.raycastTarget = false;
             return row;
+        }
+
+        private static AudioSource CreateAudioSource(GameObject host, string clipPath, bool loop)
+        {
+            var src = host.AddComponent<AudioSource>();
+            src.clip = string.IsNullOrEmpty(clipPath) ? null : AssetDatabase.LoadAssetAtPath<AudioClip>(clipPath);
+            src.loop = loop;
+            src.playOnAwake = loop;
+            src.volume = 0.5f;
+            return src;
         }
 
         private struct UiSpriteSet

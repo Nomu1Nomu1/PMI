@@ -106,6 +106,16 @@ namespace Snake2048
 
         private static Vector2Int ReadSlideInput()
         {
+            bool swapped = PlayerPrefs.GetInt("SwapControls", 0) == 1;
+            if (swapped)
+            {
+                if (Input.GetKeyDown(KeyCode.W)) return Vector2Int.up;
+                if (Input.GetKeyDown(KeyCode.S)) return Vector2Int.down;
+                if (Input.GetKeyDown(KeyCode.A)) return Vector2Int.left;
+                if (Input.GetKeyDown(KeyCode.D)) return Vector2Int.right;
+                return Vector2Int.zero;
+            }
+
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.I)) return Vector2Int.up;
             if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.K)) return Vector2Int.down;
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.J)) return Vector2Int.left;
@@ -446,12 +456,13 @@ namespace Snake2048
 
             if (targetRow != null && targetPillSprite != null)
             {
-                if (goalText != null) goalText.text = "Can eat these";
+                if (goalText != null) goalText.text = PlayerPrefs.GetInt("LanguageIndex", 0) == 1 ? "Bisa dimakan" : "Can eat these";
                 RebuildTargetPills();
             }
             else if (goalText != null)
             {
-                goalText.text = "Can eat these\n" + string.Join("  ", remaining);
+                string header = PlayerPrefs.GetInt("LanguageIndex", 0) == 1 ? "Bisa dimakan\n" : "Can eat these\n";
+                goalText.text = header + string.Join("  ", remaining);
             }
 
             if (progressSegmentsParent != null && segmentEmptySprite != null && segmentFilledSprite != null)
