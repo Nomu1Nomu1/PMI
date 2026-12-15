@@ -19,29 +19,42 @@ public class GameManager : MonoBehaviour
 
     [Header("Scene dan waktu")]
     [SerializeField] private string mainMenuScene = "MainMenu";
-    [SerializeField] private float endDelay = 1.2f; // jeda agar animasi menang/kalah sempat terlihat
+    [SerializeField] private float endDelay = 1.2f;
 
+    public PlayerController Player { get; set; }   // diisi oleh PlayerController saat Start
     public int EnemiesAlive { get; private set; }
     public bool IsPaused { get; private set; }
 
-    private int score;
+    private int score, gemsLeft;
     private bool ended;
 
     private void Awake()
     {
         Instance = this;
-        Time.timeScale = 1f;               // reset: timeScale terbawa dari scene sebelumnya
-        pausePanel.SetActive(false);
-        winPanel.SetActive(false);
-        losePanel.SetActive(false);
+        Time.timeScale = 1f;
 
-        // Y-sorting: objek yang lebih bawah digambar di depan
+        HidePanel(pausePanel, nameof(pausePanel));
+        HidePanel(winPanel, nameof(winPanel));
+        HidePanel(losePanel, nameof(losePanel));
+
         var cam = Camera.main;
         cam.transparencySortMode = TransparencySortMode.CustomAxis;
         cam.transparencySortAxis = Vector3.up;
     }
 
-    private void Start() => RefreshHud();
+    private static void HidePanel(GameObject panel, string slotName)
+    {
+        if (panel == null) { Debug.LogError($"GameManager: slot '{slotName}' belum diisi!"); return; }
+        panel.SetActive(false);
+    }
+
+    private void Start()
+    {
+        // semua gem sudah dibuat GridMap di Awake, jadi cukup dihitung sekali di sini
+        gemsLeft = FindObjectsByType<Gem>(FindObjectsSortMode.None).Length;
+        Debug.Log($"GameManager: total gem = {gemsLeft}");
+        RefreshHud();
+    }
 
     private void Update()
     {
@@ -55,8 +68,9 @@ public class GameManager : MonoBehaviour
     public void SetPaused(bool paused)
     {
         IsPaused = paused;
-        Time.timeScale = paused ? 0f : 1f; // 0 = semua yang memakai Time.deltaTime berhenti
-        pausePanel.SetActive(paused);
+        Time.timeScale = paused ? 0f : 1f;
+        if (pausePanel != null) pausePanel.SetActive(paused);
+        if (AudioManager.Instance != null) AudioManager.Instance.SetMusicPaused(paused);
     }
 
     public void Resume() => SetPaused(false);
@@ -74,36 +88,46 @@ public class GameManager : MonoBehaviour
         SceneManager.LoadScene(mainMenuScene);
     }
 
-    // ---- Skor dan musuh ----
+    // ---- Skor, musuh, gem ----
     public void AddScore(int value) { score += value; RefreshHud(); }
     public void AddEnemy() { EnemiesAlive++; RefreshHud(); }
     public void EnemyDied() { EnemiesAlive--; RefreshHud(); }
 
+    public void GemCollected()
+    {
+        gemsLeft--;
+        if (gemsLeft > 0) return;
+
+        // gem terakhir diambil: menang
+        if (Player != null) Player.Win(); // mainkan animasi menang, lalu memanggil End(true)
+        else End(true);
+    }
+
     // ---- Akhir permainan ----
     public void End(bool won)
     {
-        if (ended) return; // cegah dipanggil dua kali
+        if (ended) return;
         ended = true;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayEnd(won);
+        Debug.Log($"GameManager.End dipanggil, menang = {won}");
         StartCoroutine(ShowEnd(won));
     }
 
     private IEnumerator ShowEnd(bool won)
     {
-        yield return new WaitForSeconds(endDelay);
+        yield return new WaitForSecondsRealtime(endDelay); // tidak terpengaruh timeScale
 
-        if (won)
-        {
-            winScoreText.text = $"SCORE: {score}";
-            winPanel.SetActive(true);
-        }
-        else
-        {
-            loseScoreText.text = $"SCORE: {score}";
-            losePanel.SetActive(true);
-        }
+        GameObject panel = won ? winPanel : losePanel;
+        TMP_Text label = won ? winScoreText : loseScoreText;
+
+        if (label != null) label.text = $"SCORE: {score}";
+        else Debug.LogError("GameManager: slot Score Text (Win/Lose) belum diisi!");
+
+        if (panel != null) panel.SetActive(true);
+        else Debug.LogError("GameManager: slot Win/Lose Panel belum diisi!");
+
         Time.timeScale = 0f; // bekukan game di belakang menu
     }
 
-    private void RefreshHud() => hudText.text =
-        $"SCORE {score}   MUSUH {EnemiesAlive}\nWASD/Panah: jalan   Spasi: bom   Esc: pause";
+    private void RefreshHud() => hudText.text = $"SCORE: {score}   MUSUH: {EnemiesAlive}";
 }

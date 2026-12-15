@@ -11,7 +11,7 @@ public class PlayerController : MonoBehaviour
 
     private GridMover mover;
     private SpriteFlipbook flipbook;
-    private Bomb activeBomb;     // satu bom aktif dalam satu waktu
+    private Bomb activeBomb;
     private int facing;
     private bool alive = true;
 
@@ -21,21 +21,17 @@ public class PlayerController : MonoBehaviour
         flipbook = GetComponent<SpriteFlipbook>();
     }
 
+    private void Start() => GameManager.Instance.Player = this; // daftarkan diri ke GameManager
+
     private void Update()
     {
-        if (!alive || GameManager.Instance.IsPaused) return; // saat pause, abaikan input (tombol Spasi tetap terbaca walau timeScale = 0)
+        if (!alive || GameManager.Instance.IsPaused) return;
 
-        if (Input.GetKeyDown(KeyCode.Space) && activeBomb == null) // null-check Unity aman setelah Destroy
+        if (Input.GetKeyDown(KeyCode.Space) && activeBomb == null)
             activeBomb = Instantiate(bombPrefab, GridMap.Instance.CellToWorld(mover.Cell), Quaternion.identity);
 
         if (!mover.IsMoving)
         {
-            if (mover.Cell == GridMap.Instance.ExitCell && GameManager.Instance.EnemiesAlive == 0)
-            {
-                Win();
-                return;
-            }
-
             Vector2Int dir = ReadInput();
             if (dir != Vector2Int.zero)
             {
@@ -43,21 +39,21 @@ public class PlayerController : MonoBehaviour
                 mover.TryMove(dir);
             }
         }
-        flipbook.Play(walk[facing], mover.IsMoving); // diam = frame pertama arah terakhir
+        flipbook.Play(walk[facing], mover.IsMoving);
     }
 
     private static Vector2Int ReadInput()
     {
         int x = Mathf.RoundToInt(Input.GetAxisRaw("Horizontal"));
         int y = Mathf.RoundToInt(Input.GetAxisRaw("Vertical"));
-        if (x != 0) y = 0;               // tanpa diagonal
-        return new Vector2Int(x, -y);    // sumbu y grid menghadap ke bawah
+        if (x != 0) y = 0;
+        return new Vector2Int(x, -y);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
         if (!alive) return;
-        if (other.TryGetComponent(out Gem gem)) gem.Collect();          // tanpa alokasi GC
+        if (other.TryGetComponent(out Gem gem)) gem.Collect();
         else if (other.CompareTag("Enemy") || other.CompareTag("Blast")) Die();
     }
 
@@ -68,8 +64,9 @@ public class PlayerController : MonoBehaviour
         GameManager.Instance.End(false);
     }
 
-    private void Win()
+    public void Win() // dipanggil GameManager saat gem terakhir diambil
     {
+        if (!alive) return;
         alive = false;
         flipbook.Play(win);
         GameManager.Instance.End(true);
