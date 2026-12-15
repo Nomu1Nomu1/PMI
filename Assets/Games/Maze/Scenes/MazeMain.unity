@@ -2324,7 +2324,7 @@ MonoBehaviour:
   losePanel: {fileID: 984866735}
   winScoreText: {fileID: 1795227729}
   loseScoreText: {fileID: 611843619}
-  mainMenuScene: MainMenu
+  mainMenuScene: MazeMainMenu
   endDelay: 0.5
 --- !u!4 &1493430520
 Transform:
