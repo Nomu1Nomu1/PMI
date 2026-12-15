@@ -28,4 +28,14 @@ public static class AC_Snake2DInput
         return Input.GetKeyDown(KeyCode.R);
 #endif
     }
+
+    public static bool PausePressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        return Keyboard.current != null &&
+               (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.pKey.wasPressedThisFrame);
+#else
+        return Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P);
+#endif
+    }
 }

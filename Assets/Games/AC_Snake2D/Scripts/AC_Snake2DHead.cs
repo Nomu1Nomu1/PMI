@@ -28,13 +28,26 @@ public class AC_Snake2DHead : MonoBehaviour
 
     [Header("Referensi")]
     public Sprite segmentSprite;
+    [Header("Ikon sendiri (opsional, boleh dikosongkan)")]
+    public Sprite headSprite;   // gambar kepala, hadap KANAN
+    public Sprite bodySprite;   // gambar ruas badan
+    public bool showEyes = true;
     public AC_Snake2DFood food;
     public AC_Snake2DGameManager gameManager;
+    public float botHitDistance = 0.6f;
+
+    public static AC_Snake2DHead Instance;
+    public List<Transform> Segments { get { return segments; } }
 
     readonly List<Transform> segments = new List<Transform>();
     readonly List<Vector3> history = new List<Vector3>();
     bool alive = true;
     Camera cam;
+
+    void Awake()
+    {
+        Instance = this;
+    }
 
     void Start()
     {
@@ -44,8 +57,13 @@ public class AC_Snake2DHead : MonoBehaviour
         SpriteRenderer sr = GetComponent<SpriteRenderer>();
         if (segmentSprite == null && sr != null) segmentSprite = sr.sprite;
         if (sr != null) sr.sortingOrder = 1000;
+        if (sr != null && headSprite != null)
+        {
+            sr.sprite = headSprite;
+            sr.color = Color.white;
+        }
 
-        BuildEyes();
+        if (showEyes && headSprite == null) BuildEyes();
 
         history.Clear();
         int n = (startSegments + 2) * pointsPerSegment + 4;
@@ -58,7 +76,7 @@ public class AC_Snake2DHead : MonoBehaviour
 
     void Update()
     {
-        if (!alive) return;
+        if (!alive || !AC_Snake2DGameManager.IsPlaying) return;
 
         TurnToMouse();
         transform.position += transform.right * speed * Time.deltaTime;
@@ -121,7 +139,18 @@ public class AC_Snake2DHead : MonoBehaviour
             if (Vector2.Distance(transform.position, list[i].position) < eatDistance)
             {
                 food.Respawn(list[i]);
-                Grow();
+                Grow(1);
+            }
+        }
+
+        List<Transform> fr = food.fruits;
+        for (int i = 0; i < fr.Count; i++)
+        {
+            if (!fr[i].gameObject.activeSelf) continue;
+            if (Vector2.Distance(transform.position, fr[i].position) < eatDistance + 0.2f)
+            {
+                food.EatFruit(fr[i]);
+                Grow(Mathf.Max(1, food.fruitGrow));
             }
         }
     }
@@ -143,20 +172,36 @@ public class AC_Snake2DHead : MonoBehaviour
                 return;
             }
         }
+
+        // Menabrak badan bot
+        for (int b = 0; b < AC_Snake2DBot.All.Count; b++)
+        {
+            AC_Snake2DBot bot = AC_Snake2DBot.All[b];
+            if (bot == null) continue;
+            List<Transform> sg = bot.segments;
+            for (int j = 0; j < sg.Count; j++)
+            {
+                if (sg[j] != null && Vector2.Distance(p, sg[j].position) < botHitDistance)
+                {
+                    Die();
+                    return;
+                }
+            }
+        }
     }
 
-    void Grow()
+    void Grow(int amount)
     {
-        AddSegment();
+        for (int k = 0; k < amount; k++) AddSegment();
         UpdateTaper();
-        if (gameManager != null) gameManager.AddScore(1);
+        if (gameManager != null) gameManager.AddScore(amount);
     }
 
     void AddSegment()
     {
         GameObject go = new GameObject("AC_Segment");
         SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = segmentSprite;
+        sr.sprite = bodySprite != null ? bodySprite : segmentSprite;
 
         Vector3 pos = segments.Count > 0 ? segments[segments.Count - 1].position : transform.position;
         go.transform.position = pos;
@@ -176,7 +221,7 @@ public class AC_Snake2DHead : MonoBehaviour
             if (sr != null)
             {
                 sr.sortingOrder = 999 - i;
-                if (segmentColors != null && segmentColors.Length > 0)
+                if (bodySprite == null && segmentColors != null && segmentColors.Length > 0)
                     sr.color = segmentColors[i % segmentColors.Length];
             }
         }
