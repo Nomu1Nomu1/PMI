@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Games/Maze/Scenes/Main.unity
     guid: 4607cb5af07ec0d43a7d378f23e6a96b
+  - enabled: 1
+    path: Assets/AC_Snake2D/Scenes/AC_Snake2D.unity
+    guid: 063a53303decb58469785c8bb597684a
   m_configObjects: {}
