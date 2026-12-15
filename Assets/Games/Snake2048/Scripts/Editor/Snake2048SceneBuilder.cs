@@ -11,6 +11,11 @@ using UnityEngine.UI;
 
 namespace Snake2048.EditorTools
 {
+    /// <summary>
+    /// [Untuk apa] Alat Editor Unity otomatis untuk mengonfigurasi sprite, membuat seluruh prefab, membuat aset Level01-03, dan merakit scene Main.unity beserta UI dan dekorasinya.
+    /// [Untuk siapa] Dipakai oleh developer/desainer di Unity Editor melalui menu "2048Snake/Build Scene".
+    /// [Caranya bagaimana] Memvalidasi Sorting Layers, mengatur import texture & 9-slice border, membangun GameObject/Prefab via PrefabUtility, mengikat referensi private via SerializedObject, lalu menyimpan scene.
+    /// </summary>
     public static class Snake2048SceneBuilder
     {
         private const string BasePath = "Assets/Games/Snake2048";
@@ -22,6 +27,11 @@ namespace Snake2048.EditorTools
             "S2048_Snake"
         };
 
+        /// <summary>
+        /// [Untuk apa] Titik masuk menu Editor "2048Snake/Build Scene" yang mengeksekusi seluruh pipeline pembuatan aset dan scene.
+        /// [Untuk siapa] Dipanggil oleh Unity Editor ketika developer mengklik menu 2048Snake > Build Scene.
+        /// [Caranya bagaimana] Menjalankan validasi sorting layer, konfigurasi sprite, pembuatan 7 prefab, pembuatan Level01-03, BuildMainScene(), lalu SaveAssets().
+        /// </summary>
         [MenuItem("2048Snake/Build Scene")]
         public static void BuildScene()
         {
@@ -94,6 +104,11 @@ namespace Snake2048.EditorTools
             Debug.Log("[Snake2048] Built/updated 204Snake prefabs, Level01-03, and Main.unity.");
         }
 
+        /// <summary>
+        /// [Untuk apa] Memastikan 4 Sorting Layer wajib (S2048_Background, S2048_Board, S2048_Animals, S2048_Snake) sudah terdaftar di TagManager.
+        /// [Untuk siapa] Dipanggil di awal BuildScene().
+        /// [Caranya bagaimana] Membandingkan RequiredSortingLayers dengan SortingLayer.layers dan menampilkan error jika ada yang belum dibuat.
+        /// </summary>
         private static bool ValidateSortingLayers()
         {
             var existing = new HashSet<string>(SortingLayer.layers.Select(l => l.name));
@@ -104,6 +119,11 @@ namespace Snake2048.EditorTools
             return false;
         }
 
+        /// <summary>
+        /// [Untuk apa] Mengatur TextureImporter setiap folder Art (PPU, Sprite mode, FullRect, Uncompressed) dan 9-slice border UI secara batch.
+        /// [Untuk siapa] Dipanggil oleh BuildScene().
+        /// [Caranya bagaimana] Memanggil ConfigureFolderSprites() dengan PPU 512 untuk aset gameplay dan 128 untuk UI/Decor, lalu ConfigureUiBorders().
+        /// </summary>
         private static void ConfigureSprites()
         {
             ConfigureFolderSprites($"{BasePath}/Art/Animals", 512f);
@@ -177,6 +197,11 @@ namespace Snake2048.EditorTools
             return sprite;
         }
 
+        /// <summary>
+        /// [Untuk apa] Memuat seluruh 11 sprite hewan (tier_01 sampai tier_11) secara berurutan.
+        /// [Untuk siapa] Dipanggil oleh BuildScene() untuk diisi ke array tierSprites pada LevelManager.
+        /// [Caranya bagaimana] Mengambil file *.png di Art/Animals, mengurutkan berdasarkan nama file, lalu memastikan jumlahnya tepat 11 sprite.
+        /// </summary>
         private static Sprite[] LoadTierSprites()
         {
             string folder = $"{BasePath}/Art/Animals";
@@ -200,6 +225,11 @@ namespace Snake2048.EditorTools
             return sprites;
         }
 
+        /// <summary>
+        /// [Untuk apa] Membuat prefab papan (Cell + child DirtRim), SnakeBody, SnakeTail, Animal, Crate, Hole, dan Keyhole secara kode.
+        /// [Untuk siapa] Dipanggil oleh BuildScene() untuk menghasilkan aset .prefab di folder Prefabs/.
+        /// [Caranya bagaimana] Merakit GameObject sementara beserta SpriteRenderer/TMP/komponen script, mengikat field via SerializedObject, lalu menyimpan via SaveAndDestroy().
+        /// </summary>
         private static GameObject CreateCellPrefab(Sprite cellSprite)
         {
             var go = new GameObject("Cell");
@@ -356,6 +386,11 @@ namespace Snake2048.EditorTools
             return prefab;
         }
 
+        /// <summary>
+        /// [Untuk apa] Membuat atau memperbarui aset ScriptableObject Level01, Level02, dan Level03 di folder Levels/.
+        /// [Untuk siapa] Dipanggil oleh BuildScene() untuk mengisi array levels di LevelManager.
+        /// [Caranya bagaimana] Memuat aset via LoadOrCreateLevel() lalu mengisi ukuran grid, kamera, posisi ular, hewan, target, dan rintangan.
+        /// </summary>
         private static LevelData CreateOrUpdateLevel01()
         {
             var level = LoadOrCreateLevel($"{BasePath}/Levels/Level01.asset");
@@ -441,6 +476,11 @@ namespace Snake2048.EditorTools
             return level;
         }
 
+        /// <summary>
+        /// [Untuk apa] Membangun scene baru Main.unity berisi Main Camera, EventSystem, AudioManager, Game, Snake, UI Canvas lengkap, dan dekorasi meadow.
+        /// [Untuk siapa] Dipanggil oleh BuildScene() setelah semua prefab dan level siap.
+        /// [Caranya bagaimana] Membuat hierarki GameObject, mengonfigurasi RectTransform/Image/TMP untuk HUD/Menu/Settings/Pause/Credits, mengikat semua referensi SerializedObject, memanggil SpawnDecorations(), dan menyimpan scene.
+        /// </summary>
         private static void BuildMainScene(
             GameObject cellPrefab, GameObject snakeBodyPrefab, GameObject snakeTailPrefab, GameObject animalPrefab,
             GameObject cratePrefab, GameObject holePrefab, GameObject keyholePrefab,
@@ -864,6 +904,11 @@ namespace Snake2048.EditorTools
             if (outlineMat != null) tmp.fontSharedMaterial = outlineMat;
         }
 
+        /// <summary>
+        /// [Untuk apa] Membuat atau memperbarui material TextMeshPro dengan efek garis tepi (Outline) dan bayangan (Underlay) cokelat tua.
+        /// [Untuk siapa] Dipanggil oleh BuildMainScene() untuk teks judul level, hint tombol, crush prompt, dan win text.
+        /// [Caranya bagaimana] Menyalin material font default ke Fonts/SnakeOutlineMat.mat lalu mengaktifkan keyword OUTLINE_ON dan UNDERLAY_ON.
+        /// </summary>
         private static Material GetOrCreateOutlineMaterial()
         {
             TMP_FontAsset font = GetDefaultFont();
@@ -1265,6 +1310,11 @@ namespace Snake2048.EditorTools
             public TMP_Text LanguageText;
         }
 
+        /// <summary>
+        /// [Untuk apa] Menempatkan objek dekorasi alam (pohon, semak, batu, rumput, bunga, jamur, kupu-kupu) di sekeliling papan permainan.
+        /// [Untuk siapa] Dipanggil di akhir BuildMainScene().
+        /// [Caranya bagaimana] Memanggil SpawnDecor() untuk setiap sprite di Art/Decor pada layer S2048_Background.
+        /// </summary>
         private static void SpawnDecorations()
         {
             SpawnDecor("Tree_Left", $"{BasePath}/Art/Decor/tree.png", new Vector3(-4.8f, 1.8f, 0f), 1.8f);
