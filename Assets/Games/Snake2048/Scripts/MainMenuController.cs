@@ -4,6 +4,11 @@ using UnityEngine.UI;
 
 namespace Snake2048
 {
+    /// <summary>
+    /// [Untuk apa] Mengatur seluruh alur UI menu utama, HUD, pause, pengaturan (audio/kontrol/bahasa/fullscreen), dan panel kredit.
+    /// [Untuk siapa] Dipakai oleh tombol-tombol UI Canvas dan berkoordinasi dengan LevelManager untuk memblokir input saat menu terbuka.
+    /// [Caranya bagaimana] Menghubungkan listener tombol/slider/toggle di Start(), menyimpan preferensi ke PlayerPrefs, serta menerjemahkan teks UI antara Inggris dan Indonesia.
+    /// </summary>
     public class MainMenuController : MonoBehaviour
     {
         [SerializeField] private LevelManager levelManager;
@@ -46,6 +51,11 @@ namespace Snake2048
         private static readonly string[] Languages = { "English", "Indonesia" };
         private int languageIndex;
 
+        /// <summary>
+        /// [Untuk apa] Menginisialisasi tampilan menu awal, mengaitkan semua event tombol, slider volume, toggle pengaturan, dan bahasa tersimpan.
+        /// [Untuk siapa] Dipanggil otomatis oleh Unity saat scene dimulai.
+        /// [Caranya bagaimana] Membuka menu utama via ShowMenu(true), lalu memanggil WireButton(), InitSlider(), InitToggle(), dan ApplyLanguage().
+        /// </summary>
         private void Start()
         {
             ShowMenu(true);
@@ -74,6 +84,11 @@ namespace Snake2048
             WireButton(nextLanguageButton, () => StepLanguage(1));
         }
 
+        /// <summary>
+        /// [Untuk apa] Helper untuk memasang aksi klik tombol sekaligus memutar efek suara klik UI.
+        /// [Untuk siapa] Dipanggil oleh MainMenuController.Start() untuk setiap tombol UI.
+        /// [Caranya bagaimana] Menambahkan listener ke btn.onClick yang memutar uiClickClip via sfxSource lalu mengeksekusi action.
+        /// </summary>
         private void WireButton(Button btn, UnityEngine.Events.UnityAction action)
         {
             if (btn == null) return;
@@ -84,6 +99,11 @@ namespace Snake2048
             });
         }
 
+        /// <summary>
+        /// [Untuk apa] Menginisialisasi slider volume audio (SFX/Music/Ambient) dan menyinkronkannya dengan PlayerPrefs serta AudioSource.
+        /// [Untuk siapa] Dipanggil oleh MainMenuController.Start().
+        /// [Caranya bagaimana] Memuat nilai tersimpan, mengatur volume awal dan teks persen (0-100), lalu menyimpan perubahan setiap slider digeser.
+        /// </summary>
         private static void InitSlider(Slider slider, TMP_Text valueText, AudioSource source, string prefsKey, float defaultVal)
         {
             if (slider == null) return;
@@ -101,6 +121,11 @@ namespace Snake2048
             });
         }
 
+        /// <summary>
+        /// [Untuk apa] Menginisialisasi checkbox/toggle pengaturan (SwapControls, RapidInputs, Fullscreen) dan menyimpannya ke PlayerPrefs.
+        /// [Untuk siapa] Dipanggil oleh MainMenuController.Start().
+        /// [Caranya bagaimana] Membaca nilai integer 0/1 dari PlayerPrefs, menerapkan kondisi awal, lalu mendengarkan perubahan nilai toggle.
+        /// </summary>
         private static void InitToggle(Toggle toggle, string prefsKey, bool defaultVal, UnityEngine.Events.UnityAction<bool> onChanged)
         {
             if (toggle == null) return;
@@ -114,6 +139,11 @@ namespace Snake2048
             });
         }
 
+        /// <summary>
+        /// [Untuk apa] Mengganti bahasa UI maju atau mundur secara melingkar (English <-> Indonesia).
+        /// [Untuk siapa] Dipanggil oleh tombol panah bahasa (prevLanguageButton & nextLanguageButton).
+        /// [Caranya bagaimana] Menggeser languageIndex dengan modulo jumlah bahasa, menyimpannya ke PlayerPrefs, lalu memanggil ApplyLanguage().
+        /// </summary>
         private void StepLanguage(int delta)
         {
             languageIndex = (languageIndex + delta + Languages.Length) % Languages.Length;
@@ -121,6 +151,11 @@ namespace Snake2048
             ApplyLanguage();
         }
 
+        /// <summary>
+        /// [Untuk apa] Memperbarui seluruh label tombol, judul panel pengaturan, dan teks HUD sesuai bahasa aktif.
+        /// [Untuk siapa] Dipanggil oleh Start() dan StepLanguage().
+        /// [Caranya bagaimana] Mengecek languageIndex == 1 (Indonesia) lalu memperbarui teks melalui SetButtonText() dan SetChildText().
+        /// </summary>
         private void ApplyLanguage()
         {
             if (languageText != null)
@@ -165,6 +200,11 @@ namespace Snake2048
             if (tmp != null) tmp.text = text;
         }
 
+        /// <summary>
+        /// [Untuk apa] Menangani tombol Escape untuk menutup panel Kredit/Settings atau membuka/menutup menu Pause saat bermain.
+        /// [Untuk siapa] Dipanggil otomatis oleh Unity setiap frame.
+        /// [Caranya bagaimana] Memeriksa prioritas panel aktif dari paling atas (Credits -> Settings -> Pause).
+        /// </summary>
         private void Update()
         {
             if (!Input.GetKeyDown(KeyCode.Escape)) return;
@@ -185,12 +225,22 @@ namespace Snake2048
             }
         }
 
+        /// <summary>
+        /// [Untuk apa] Memulai permainan dari Menu Utama dan memuat Level 1.
+        /// [Untuk siapa] Dipanggil saat tombol Play diklik.
+        /// [Caranya bagaimana] Menutup MenuPanel via ShowMenu(false) dan memanggil levelManager.LoadLevel(0).
+        /// </summary>
         private void OnPlay()
         {
             ShowMenu(false);
             if (levelManager != null) levelManager.LoadLevel(0);
         }
 
+        /// <summary>
+        /// [Untuk apa] Menampilkan atau menyembunyikan layar Pause dan memblokir input gameplay saat game dijeda.
+        /// [Untuk siapa] Dipanggil oleh tombol Gear HUD, Resume, ClosePause, dan tombol Escape.
+        /// [Caranya bagaimana] Mengatur aktif/tidaknya pausePanel, menutup settingsPanel, dan menyetel levelManager.IsInputBlocked.
+        /// </summary>
         private void TogglePause(bool pause)
         {
             if (pausePanel != null) pausePanel.SetActive(pause);
@@ -198,6 +248,11 @@ namespace Snake2048
             if (levelManager != null) levelManager.IsInputBlocked = pause;
         }
 
+        /// <summary>
+        /// [Untuk apa] Beralih antara tampilan Menu Utama dan tampilan HUD gameplay.
+        /// [Untuk siapa] Dipanggil oleh Start(), OnPlay(), dan tombol Title Screen di menu Pause.
+        /// [Caranya bagaimana] Mengaktifkan menuPanel atau hudPanel secara berlawanan, menutup semua modal, dan memblokir input level saat di menu.
+        /// </summary>
         private void ShowMenu(bool open)
         {
             if (menuPanel != null) menuPanel.SetActive(open);

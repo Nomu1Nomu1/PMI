@@ -5,8 +5,18 @@ using UnityEngine.UI;
 
 namespace Snake2048
 {
+    /// <summary>
+    /// [Untuk apa] Pusat kendali gameplay Snake2048: memuat level, mekanik geser & gabung 2048, sistem Undo, progres makan, dorong peti, dan panel menang/tergencet.
+    /// [Untuk siapa] Berinteraksi dengan SnakeController, GridManager, MainMenuController, dan seluruh tile prefab (AnimalTile, CrateTile, KeyholeTile).
+    /// [Caranya bagaimana] Menyimpan state papan dalam Dictionary berbasis koordinat grid dan Stack UndoSnapshot, memproses input IJKL/R/Z di Update(), lalu memperbarui UI target & progres.
+    /// </summary>
     public class LevelManager : MonoBehaviour
     {
+        /// <summary>
+        /// [Untuk apa] Struktur penyimpan potret (snapshot) penuh kondisi papan sebelum satu langkah dilakukan agar fitur Undo bisa memulihkan state.
+        /// [Untuk siapa] Digunakan internal oleh undoStack di dalam LevelManager.
+        /// [Caranya bagaimana] Menyimpan salinan posisi ular, arah hadap, daftar hewan/peti/lubang/kunci, sisa target, jumlah termakan, dan status crushed.
+        /// </summary>
         private struct UndoSnapshot
         {
             public Vector2Int[] snakeCells;
@@ -65,6 +75,11 @@ namespace Snake2048
         public bool IsCrushed { get; private set; }
         public bool IsInputBlocked { get; set; }
 
+        /// <summary>
+        /// [Untuk apa] Mengaitkan tombol Next Level dan langsung memuat level pertama jika daftar level tersedia.
+        /// [Untuk siapa] Dipanggil otomatis oleh Unity saat scene dimulai.
+        /// [Caranya bagaimana] Menambahkan listener OnNextOrMenuClicked ke nextLevelButton dan memanggil LoadLevel(0).
+        /// </summary>
         private void Start()
         {
             if (nextLevelButton != null)
@@ -74,6 +89,11 @@ namespace Snake2048
                 LoadLevel(0);
         }
 
+        /// <summary>
+        /// [Untuk apa] Membaca input Restart (R), Undo (Z), dan arah geser tile 2048 (IJKL/Arrow/WASD) setiap frame.
+        /// [Untuk siapa] Dipanggil otomatis oleh Unity setiap frame selama IsInputBlocked == false.
+        /// [Caranya bagaimana] Memproses R dan Z lebih dulu (bahkan saat ular tergencet), lalu memanggil SlideTiles() jika game belum selesai dan ular tidak sedang bergerak.
+        /// </summary>
         private void Update()
         {
             if (IsInputBlocked) return;
@@ -98,12 +118,22 @@ namespace Snake2048
                 SlideTiles(slideDir);
         }
 
+        /// <summary>
+        /// [Untuk apa] Memutar klip efek suara (SFX) satu kali tanpa memutus suara lain yang sedang berjalan.
+        /// [Untuk siapa] Dipanggil oleh LevelManager pada aksi slide, merge, eat, bump, undo, dan win.
+        /// [Caranya bagaimana] Memanggil sfxSource.PlayOneShot(clip) setelah memastikan referensi tidak null.
+        /// </summary>
         private void PlaySfx(AudioClip clip)
         {
             if (sfxSource != null && clip != null)
                 sfxSource.PlayOneShot(clip);
         }
 
+        /// <summary>
+        /// [Untuk apa] Membaca input arah geser tile hewan dengan menghormati opsi SwapControls di Settings.
+        /// [Untuk siapa] Dipanggil oleh LevelManager.Update().
+        /// [Caranya bagaimana] Jika SwapControls aktif, membaca WASD untuk geser tile; jika tidak, membaca tombol panah atau IJKL.
+        /// </summary>
         private static Vector2Int ReadSlideInput()
         {
             bool swapped = PlayerPrefs.GetInt("SwapControls", 0) == 1;
@@ -123,6 +153,11 @@ namespace Snake2048
             return Vector2Int.zero;
         }
 
+        /// <summary>
+        /// [Untuk apa] Memuat level berdasarkan indeks, mereset state gameplay, menyesuaikan kamera, membangun grid, dan men-spawn seluruh isi level.
+        /// [Untuk siapa] Dipanggil oleh Start(), Update() (tombol R), MainMenuController.OnPlay(), dan OnNextOrMenuClicked().
+        /// [Caranya bagaimana] Membersihkan objek lama & undoStack, mengambil LevelData aktif, mengatur orthographicSize kamera, memanggil grid.Build(), lalu SpawnState().
+        /// </summary>
         public void LoadLevel(int index)
         {
             ClearLevelObjects();
@@ -152,6 +187,11 @@ namespace Snake2048
                 activeData.snakeStartDir);
         }
 
+        /// <summary>
+        /// [Untuk apa] Men-spawn lubang, kunci, peti, hewan, mengisi daftar target, memperbarui UI, dan menempatkan ular di papan.
+        /// [Untuk siapa] Dipanggil oleh LoadLevel() dan Undo() agar logika pembuatan state awal dan restore Undo seragam.
+        /// [Caranya bagaimana] Meng-instantiate tiap prefab ke posisi grid.CellToWorld() dan mendaftarkannya ke Dictionary serta list dynamicObjects.
+        /// </summary>
         private void SpawnState(
             IEnumerable<AnimalSpawn> animalSpawns,
             IEnumerable<CrateSpawn> crateSpawns,
@@ -212,12 +252,22 @@ namespace Snake2048
             snake.Init(snakeCellsTailToHead, snakeDir);
         }
 
+        /// <summary>
+        /// [Untuk apa] Mengambil sprite hewan yang sesuai untuk nilai angka kelipatan 2 (2 -> tier 0, 4 -> tier 1, ..., 2048 -> tier 10).
+        /// [Untuk siapa] Dipanggil oleh SpawnState() dan SlideTiles() saat merge.
+        /// [Caranya bagaimana] Menghitung indeks dengan Log2(number) - 1 lalu meng-clamp ke panjang array tierSprites.
+        /// </summary>
         private Sprite GetSpriteForNumber(int number)
         {
             int idx = Mathf.Clamp(Mathf.RoundToInt(Mathf.Log(number, 2)) - 1, 0, tierSprites.Length - 1);
             return tierSprites[idx];
         }
 
+        /// <summary>
+        /// [Untuk apa] Menghancurkan semua objek dinamis level (hewan, peti, lubang, kunci) dan mengosongkan seluruh Dictionary pelacak.
+        /// [Untuk siapa] Dipanggil oleh LoadLevel() dan Undo().
+        /// [Caranya bagaimana] Melakukan Destroy() pada setiap GameObject di dynamicObjects lalu memanggil Clear() pada semua koleksi.
+        /// </summary>
         private void ClearLevelObjects()
         {
             foreach (GameObject go in dynamicObjects)
@@ -230,6 +280,11 @@ namespace Snake2048
             remaining.Clear();
         }
 
+        /// <summary>
+        /// [Untuk apa] Menyimpan kondisi papan saat ini ke undoStack sebelum ular bergerak atau tile digeser.
+        /// [Untuk siapa] Dipanggil oleh LevelManager.SlideTiles() dan SnakeController.TryMove().
+        /// [Caranya bagaimana] Membalik urutan sel ular menjadi tail-to-head lalu menyalin seluruh state papan ke UndoSnapshot baru dan melakukan Push().
+        /// </summary>
         public void PushUndoSnapshot()
         {
             var headToTail = snake.Cells;
@@ -261,6 +316,11 @@ namespace Snake2048
             undoStack.Push(snap);
         }
 
+        /// <summary>
+        /// [Untuk apa] Mengembalikan kondisi permainan tepat satu langkah ke belakang.
+        /// [Untuk siapa] Dipanggil oleh LevelManager.Update() saat tombol Z ditekan.
+        /// [Caranya bagaimana] Mengambil UndoSnapshot teratas dari undoStack, membersihkan objek papan saat ini, lalu memanggil SpawnState() dan memulihkan status crushed.
+        /// </summary>
         public void Undo()
         {
             if (undoStack.Count == 0) return;
@@ -280,6 +340,11 @@ namespace Snake2048
             snake.SetCrushed(IsCrushed);
         }
 
+        /// <summary>
+        /// [Untuk apa] Menggeser semua tile hewan ke satu arah (gaya 2048), menggabungkan hewan bernilai sama, dan mendeteksi jika ular tergencet.
+        /// [Untuk siapa] Dipanggil oleh LevelManager.Update() saat pemain menekan arah geser.
+        /// [Caranya bagaimana] Melakukan iterasi grid dari sisi yang berlawanan dengan arah geser agar tile depan bergerak lebih dulu, mengecek batas/rintangan/merge satu kali per sel, memicu efek partikel & SFX, serta membatalkan snapshot Undo jika tidak ada tile yang bergerak.
+        /// </summary>
         private void SlideTiles(Vector2Int dir)
         {
             PushUndoSnapshot();
@@ -382,6 +447,11 @@ namespace Snake2048
 
         public bool CanEat(int number) => remaining.Contains(number);
 
+        /// <summary>
+        /// [Untuk apa] Mendorong peti ke sel berikutnya; jika jatuh ke lubang (Hole), peti dan lubang sama-sama hilang membentuk jalan baru.
+        /// [Untuk siapa] Dipanggil oleh SnakeController.TryMove() saat kepala ular menabrak peti.
+        /// [Caranya bagaimana] Memvalidasi sel tujuan bebas dari batas, hewan, peti lain, kunci, dan tubuh ular; jika ada lubang, hapus keduanya dan munculkan partikel, selain itu pindahkan peti.
+        /// </summary>
         public bool TryPushCrate(Vector2Int crateCell, Vector2Int dir, List<Vector2Int> snakeCells)
         {
             Vector2Int target = crateCell + dir;
@@ -408,6 +478,11 @@ namespace Snake2048
             return true;
         }
 
+        /// <summary>
+        /// [Untuk apa] Memproses hewan yang dimakan ular, membuka kunci (Keyhole) jika syarat terpenuhi, dan memicu kemenangan jika semua target habis.
+        /// [Untuk siapa] Dipanggil oleh SnakeController.TryMove() saat ular memakan AnimalTile yang valid.
+        /// [Caranya bagaimana] Memutar SFX & partikel makan, menghapus hewan dari papan dan list remaining, memperbarui semua KeyholeTile, memperbarui UI, lalu menampilkan winPanel jika remaining kosong.
+        /// </summary>
         public void Eat(AnimalTile t)
         {
             PlaySfx(eatClip);
@@ -450,6 +525,11 @@ namespace Snake2048
             }
         }
 
+        /// <summary>
+        /// [Untuk apa] Memperbarui seluruh tampilan kartu target ("Can eat these") dan bar segmen progres pada HUD.
+        /// [Untuk siapa] Dipanggil oleh SpawnState() dan Eat().
+        /// [Caranya bagaimana] Memanggil RebuildTargetPills() untuk menampilkan ikon angka unik yang masih perlu dimakan dan RebuildProgressSegments() untuk ikon progres.
+        /// </summary>
         private void UpdateGoalAndProgressUI()
         {
             if (activeData == null) return;
@@ -477,6 +557,11 @@ namespace Snake2048
             }
         }
 
+        /// <summary>
+        /// [Untuk apa] Membangun ulang deretan pil angka target unik di HUD agar pemain tahu angka hewan apa saja yang bisa dimakan.
+        /// [Untuk siapa] Dipanggil oleh UpdateGoalAndProgressUI().
+        /// [Caranya bagaimana] Menghapus child lama di targetRow, menyaring angka unik dari remaining dan mengurutkannya, lalu membuat GameObject Image + TMP_Text berwarna sesuai tier.
+        /// </summary>
         private void RebuildTargetPills()
         {
             for (int i = targetRow.childCount - 1; i >= 0; i--)
@@ -521,6 +606,11 @@ namespace Snake2048
             }
         }
 
+        /// <summary>
+        /// [Untuk apa] Membangun ulang kotak segmen progres makan di kartu target HUD.
+        /// [Untuk siapa] Dipanggil oleh UpdateGoalAndProgressUI().
+        /// [Caranya bagaimana] Menghapus segmen lama lalu membuat Image sebanyak total goalNumbers dengan sprite terisi untuk indeks < eaten.
+        /// </summary>
         private void RebuildProgressSegments()
         {
             for (int i = progressSegmentsParent.childCount - 1; i >= 0; i--)
@@ -541,6 +631,11 @@ namespace Snake2048
             }
         }
 
+        /// <summary>
+        /// [Untuk apa] Mengembalikan palet warna khas 2048 untuk tiap angka tier hewan pada pil target HUD.
+        /// [Untuk siapa] Dipanggil oleh RebuildTargetPills().
+        /// [Caranya bagaimana] Menggunakan switch-case dari angka 2 hingga 2048 untuk mengembalikan nilai Color32.
+        /// </summary>
         private static Color GetTierColor(int number)
         {
             switch (number)
@@ -559,6 +654,11 @@ namespace Snake2048
             }
         }
 
+        /// <summary>
+        /// [Untuk apa] Berpindah ke level berikutnya atau mengulang dari Level 1 setelah semua level tamat.
+        /// [Untuk siapa] Dipanggil saat tombol Next Level / Play Again di WinPanel diklik.
+        /// [Caranya bagaimana] Menghitung currentLevelIndex + 1 dan memanggil LoadLevel() dengan fallback ke indeks 0.
+        /// </summary>
         private void OnNextOrMenuClicked()
         {
             int nextIndex = currentLevelIndex + 1;
