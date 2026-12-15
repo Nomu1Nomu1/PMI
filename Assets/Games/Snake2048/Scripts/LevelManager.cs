@@ -31,6 +31,11 @@ namespace Snake2048
         [SerializeField] private TMP_Text goalText;
         [SerializeField] private TMP_Text progressText;
         [SerializeField] private TMP_Text levelTitleText;
+        [SerializeField] private Transform targetRow;
+        [SerializeField] private Sprite targetPillSprite;
+        [SerializeField] private Transform progressSegmentsParent;
+        [SerializeField] private Sprite segmentEmptySprite;
+        [SerializeField] private Sprite segmentFilledSprite;
         [SerializeField] private GameObject crushPrompt;
         [SerializeField] private GameObject winPanel;
         [SerializeField] private TMP_Text winText;
@@ -406,14 +411,106 @@ namespace Snake2048
 
         private void UpdateGoalAndProgressUI()
         {
-            if (goalText != null && activeData != null)
+            if (activeData == null) return;
+
+            if (targetRow != null && targetPillSprite != null)
+            {
+                if (goalText != null) goalText.text = "Can eat these";
+                RebuildTargetPills();
+            }
+            else if (goalText != null)
+            {
                 goalText.text = "Can eat these\n" + string.Join("  ", remaining);
-            if (progressText != null && activeData != null)
+            }
+
+            if (progressSegmentsParent != null && segmentEmptySprite != null && segmentFilledSprite != null)
+                RebuildProgressSegments();
+
+            if (progressText != null)
             {
                 progressText.text = eaten + "/" + activeData.goalNumbers.Length;
                 progressText.color = remaining.Count == 0
                     ? new Color(0.22f, 0.55f, 0.22f, 1f)
                     : new Color(0.2f, 0.16f, 0.12f, 1f);
+            }
+        }
+
+        private void RebuildTargetPills()
+        {
+            for (int i = targetRow.childCount - 1; i >= 0; i--)
+                Destroy(targetRow.GetChild(i).gameObject);
+
+            var uniqueTargets = new List<int>();
+            foreach (int num in remaining)
+            {
+                if (!uniqueTargets.Contains(num))
+                    uniqueTargets.Add(num);
+            }
+            uniqueTargets.Sort();
+
+            foreach (int num in uniqueTargets)
+            {
+                var pillGo = new GameObject("TargetPill_" + num);
+                pillGo.transform.SetParent(targetRow, false);
+                var rect = pillGo.AddComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(52f, 52f);
+
+                var img = pillGo.AddComponent<Image>();
+                img.sprite = targetPillSprite;
+                img.color = GetTierColor(num);
+
+                var txtGo = new GameObject("NumberText");
+                txtGo.transform.SetParent(pillGo.transform, false);
+                var txtRect = txtGo.AddComponent<RectTransform>();
+                txtRect.anchorMin = Vector2.zero;
+                txtRect.anchorMax = Vector2.one;
+                txtRect.offsetMin = Vector2.zero;
+                txtRect.offsetMax = Vector2.zero;
+
+                var tmp = txtGo.AddComponent<TextMeshProUGUI>();
+                if (goalText != null) tmp.font = goalText.font;
+                tmp.fontSize = num >= 100 ? 20f : 26f;
+                tmp.fontStyle = FontStyles.Bold;
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.color = new Color(0.23f, 0.15f, 0.09f, 1f);
+                tmp.text = num.ToString();
+            }
+        }
+
+        private void RebuildProgressSegments()
+        {
+            for (int i = progressSegmentsParent.childCount - 1; i >= 0; i--)
+                Destroy(progressSegmentsParent.GetChild(i).gameObject);
+
+            int total = activeData.goalNumbers.Length;
+            for (int i = 0; i < total; i++)
+            {
+                var segGo = new GameObject("Segment_" + (i + 1));
+                segGo.transform.SetParent(progressSegmentsParent, false);
+                var rect = segGo.AddComponent<RectTransform>();
+                rect.sizeDelta = new Vector2(26f, 26f);
+
+                var img = segGo.AddComponent<Image>();
+                img.sprite = i < eaten ? segmentFilledSprite : segmentEmptySprite;
+                img.preserveAspect = true;
+            }
+        }
+
+        private static Color GetTierColor(int number)
+        {
+            switch (number)
+            {
+                case 2: return new Color32(238, 228, 218, 255);
+                case 4: return new Color32(230, 210, 181, 255);
+                case 8: return new Color32(242, 177, 121, 255);
+                case 16: return new Color32(245, 149, 99, 255);
+                case 32: return new Color32(246, 124, 95, 255);
+                case 64: return new Color32(246, 94, 59, 255);
+                case 128: return new Color32(237, 207, 114, 255);
+                case 256: return new Color32(237, 204, 97, 255);
+                case 512: return new Color32(237, 200, 80, 255);
+                case 1024: return new Color32(226, 108, 173, 255);
+                default: return new Color32(237, 194, 46, 255);
             }
         }
 

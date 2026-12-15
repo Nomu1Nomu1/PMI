@@ -48,6 +48,28 @@ namespace Snake2048.EditorTools
             Sprite keycapSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/keycap.png");
             Sprite snakeTailSprite = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/Snake/snake_tail.png");
 
+            var uiSprites = new UiSpriteSet
+            {
+                Logo = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/logo_204snake.png"),
+                PillButton = pillButtonSprite,
+                CardBg = cardSprite,
+                CardDockedRight = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/card_docked_right.png") ?? cardSprite,
+                EdgeTabLeft = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/edge_tab_left.png") ?? cardSprite,
+                GearIcon = gearSprite,
+                ArrowBackIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/arrow_back_icon.png"),
+                Keycap = keycapSprite,
+                TargetPillBg = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/target_pill_bg.png") ?? cardSprite,
+                SegmentEmpty = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/progress_segment_empty.png"),
+                SegmentFilled = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/progress_segment_filled.png"),
+                SliderTrack = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/slider_track.png"),
+                SliderHandle = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/slider_handle.png"),
+                CheckboxBox = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/checkbox_box.png") ?? keycapSprite,
+                CheckboxCheck = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/checkbox_check.png"),
+                ArrowStepper = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/arrow_stepper.png"),
+                HeartIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/icon_heart.png"),
+                GlobeIcon = AssetDatabase.LoadAssetAtPath<Sprite>($"{BasePath}/Art/UI/icon_globe.png")
+            };
+
             GameObject cellPrefab = CreateCellPrefab(cellSprite);
             GameObject snakeBodyPrefab = CreateSnakeBodyPrefab(snakeBodySprite);
             GameObject snakeTailPrefab = snakeTailSprite != null ? CreateSnakeTailPrefab(snakeTailSprite) : null;
@@ -64,7 +86,7 @@ namespace Snake2048.EditorTools
                 cellPrefab, snakeBodyPrefab, snakeTailPrefab, animalPrefab,
                 cratePrefab, holePrefab, keyholePrefab,
                 snakeHeadSprite, tierSprites,
-                pillButtonSprite, cardSprite, gearSprite, keycapSprite,
+                uiSprites,
                 new[] { level01, level02, level03 });
 
             AssetDatabase.SaveAssets();
@@ -90,7 +112,27 @@ namespace Snake2048.EditorTools
             ConfigureFolderSprites($"{BasePath}/Art/Decor", 128f);
             ConfigureFolderSprites($"{BasePath}/Art/UI", 128f);
             ConfigureFolderSprites($"{BasePath}/Art/Later", 128f);
+            ConfigureUiBorders();
             AssetDatabase.Refresh();
+        }
+
+        private static void ConfigureUiBorders()
+        {
+            SetSpriteBorder($"{BasePath}/Art/UI/card_docked_right.png", new Vector4(32f, 32f, 4f, 32f));
+            SetSpriteBorder($"{BasePath}/Art/UI/edge_tab_left.png", new Vector4(4f, 32f, 32f, 32f));
+            SetSpriteBorder($"{BasePath}/Art/UI/pill_button.png", new Vector4(32f, 24f, 32f, 24f));
+            SetSpriteBorder($"{BasePath}/Art/UI/slider_track.png", new Vector4(24f, 12f, 24f, 12f));
+            SetSpriteBorder($"{BasePath}/Art/UI/card_bg.png", new Vector4(32f, 32f, 32f, 32f));
+            SetSpriteBorder($"{BasePath}/Art/UI/checkbox_box.png", new Vector4(24f, 24f, 24f, 24f));
+            SetSpriteBorder($"{BasePath}/Art/UI/keycap.png", new Vector4(24f, 24f, 24f, 24f));
+        }
+
+        private static void SetSpriteBorder(string path, Vector4 border)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null || importer.spriteBorder == border) return;
+            importer.spriteBorder = border;
+            importer.SaveAndReimport();
         }
 
         private static void ConfigureFolderSprites(string folder, float ppu)
@@ -403,7 +445,7 @@ namespace Snake2048.EditorTools
             GameObject cellPrefab, GameObject snakeBodyPrefab, GameObject snakeTailPrefab, GameObject animalPrefab,
             GameObject cratePrefab, GameObject holePrefab, GameObject keyholePrefab,
             Sprite snakeHeadSprite, Sprite[] tierSprites,
-            Sprite buttonSprite, Sprite frameSprite, Sprite gearSprite, Sprite keycapSprite,
+            UiSpriteSet ui,
             LevelData[] levels)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -458,46 +500,81 @@ namespace Snake2048.EditorTools
                 46f, Color.white, "Level 1");
             ApplyOutlineStyle(levelTitleText, outlineMat);
 
-            // Right-side "Can eat these" card
+            // Right-side "Can eat these" card (docked right)
             var cardGo = new GameObject("GoalCard");
             cardGo.transform.SetParent(hudPanel.transform, false);
             var cardRect = cardGo.AddComponent<RectTransform>();
             cardRect.anchorMin = new Vector2(1f, 0.5f);
             cardRect.anchorMax = new Vector2(1f, 0.5f);
             cardRect.pivot = new Vector2(1f, 0.5f);
-            cardRect.anchoredPosition = new Vector2(-50f, 0f);
-            cardRect.sizeDelta = new Vector2(340f, 260f);
+            cardRect.anchoredPosition = Vector2.zero;
+            cardRect.sizeDelta = new Vector2(340f, 280f);
             var cardImg = cardGo.AddComponent<Image>();
-            cardImg.sprite = frameSprite;
-            cardImg.color = new Color(0.96f, 0.96f, 0.95f, 0.96f);
+            cardImg.sprite = ui.CardDockedRight;
+            cardImg.type = Image.Type.Sliced;
+            cardImg.color = Color.white;
 
             var goalText = CreateAnchoredText("GoalText", cardGo.transform,
-                new Vector2(0.5f, 0.68f), new Vector2(0.5f, 0.68f), Vector2.zero, new Vector2(300f, 120f),
-                34f, new Color(0.2f, 0.16f, 0.12f, 1f), "Can eat these\n2  4");
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -38f), new Vector2(300f, 44f),
+                30f, new Color(0.23f, 0.15f, 0.09f, 1f), "Can eat these");
             goalText.fontStyle = FontStyles.Bold;
+
+            var targetRowGo = new GameObject("TargetRow");
+            targetRowGo.transform.SetParent(cardGo.transform, false);
+            var targetRowRect = targetRowGo.AddComponent<RectTransform>();
+            targetRowRect.anchorMin = new Vector2(0.5f, 1f);
+            targetRowRect.anchorMax = new Vector2(0.5f, 1f);
+            targetRowRect.anchoredPosition = new Vector2(0f, -95f);
+            targetRowRect.sizeDelta = new Vector2(280f, 56f);
+            var targetLayout = targetRowGo.AddComponent<HorizontalLayoutGroup>();
+            targetLayout.spacing = 10f;
+            targetLayout.childAlignment = TextAnchor.MiddleCenter;
+            targetLayout.childControlWidth = false;
+            targetLayout.childControlHeight = false;
+            targetLayout.childForceExpandWidth = false;
+            targetLayout.childForceExpandHeight = false;
 
             var dividerGo = new GameObject("Divider");
             dividerGo.transform.SetParent(cardGo.transform, false);
             var divRect = dividerGo.AddComponent<RectTransform>();
-            divRect.anchorMin = new Vector2(0.5f, 0.42f);
-            divRect.anchorMax = new Vector2(0.5f, 0.42f);
+            divRect.anchorMin = new Vector2(0.5f, 0.5f);
+            divRect.anchorMax = new Vector2(0.5f, 0.5f);
+            divRect.anchoredPosition = new Vector2(0f, -10f);
             divRect.sizeDelta = new Vector2(260f, 3f);
-            dividerGo.AddComponent<Image>().color = new Color(0.8f, 0.78f, 0.73f, 1f);
+            dividerGo.AddComponent<Image>().color = new Color(0.82f, 0.79f, 0.74f, 1f);
+
+            var segmentsGo = new GameObject("ProgressSegments");
+            segmentsGo.transform.SetParent(cardGo.transform, false);
+            var segRect = segmentsGo.AddComponent<RectTransform>();
+            segRect.anchorMin = new Vector2(0.5f, 0f);
+            segRect.anchorMax = new Vector2(0.5f, 0f);
+            segRect.anchoredPosition = new Vector2(0f, 82f);
+            segRect.sizeDelta = new Vector2(280f, 34f);
+            var segLayout = segmentsGo.AddComponent<HorizontalLayoutGroup>();
+            segLayout.spacing = 6f;
+            segLayout.childAlignment = TextAnchor.MiddleCenter;
+            segLayout.childControlWidth = false;
+            segLayout.childControlHeight = false;
+            segLayout.childForceExpandWidth = false;
+            segLayout.childForceExpandHeight = false;
 
             var progressText = CreateAnchoredText("ProgressText", cardGo.transform,
-                new Vector2(0.5f, 0.22f), new Vector2(0.5f, 0.22f), Vector2.zero, new Vector2(260f, 70f),
-                40f, new Color(0.2f, 0.16f, 0.12f, 1f), "0/2");
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 38f), new Vector2(260f, 44f),
+                32f, new Color(0.23f, 0.15f, 0.09f, 1f), "0/2");
             progressText.fontStyle = FontStyles.Bold;
 
             // Left-side controls hint with keycap badges (clear of gear button)
-            CreateKeyHintRow(hudPanel.transform, keycapSprite, outlineMat, "WASD", "Move snake", 75f);
-            CreateKeyHintRow(hudPanel.transform, keycapSprite, outlineMat, "IJKL", "Slide tiles", 25f);
-            CreateKeyHintRow(hudPanel.transform, keycapSprite, outlineMat, "Z", "Undo", -25f);
-            CreateKeyHintRow(hudPanel.transform, keycapSprite, outlineMat, "R", "Restart", -75f);
+            CreateKeyHintRow(hudPanel.transform, ui.Keycap, outlineMat, "WASD", "Move snake", 75f);
+            CreateKeyHintRow(hudPanel.transform, ui.Keycap, outlineMat, "IJKL", "Slide tiles", 25f);
+            CreateKeyHintRow(hudPanel.transform, ui.Keycap, outlineMat, "Z", "Undo", -25f);
+            CreateKeyHintRow(hudPanel.transform, ui.Keycap, outlineMat, "R", "Restart", -75f);
             var hudSettingsBtn = CreateUiButton("HudMenuButton", hudPanel.transform,
-                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(46f, 0f), new Vector2(82f, 82f),
-                frameSprite, gearSprite != null ? "" : "Menu", 24f);
-            if (gearSprite != null)
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(88f, 88f),
+                ui.EdgeTabLeft, ui.GearIcon != null ? "" : "Menu", 24f);
+            var hudBtnRect = hudSettingsBtn.GetComponent<RectTransform>();
+            hudBtnRect.pivot = new Vector2(0f, 0.5f);
+            hudBtnRect.anchoredPosition = Vector2.zero;
+            if (ui.GearIcon != null)
             {
                 var iconGo = new GameObject("GearIcon");
                 iconGo.transform.SetParent(hudSettingsBtn.transform, false);
@@ -506,7 +583,9 @@ namespace Snake2048.EditorTools
                 iconRect.anchorMax = new Vector2(0.82f, 0.82f);
                 iconRect.offsetMin = Vector2.zero;
                 iconRect.offsetMax = Vector2.zero;
-                iconGo.AddComponent<Image>().sprite = gearSprite;
+                var iconImg = iconGo.AddComponent<Image>();
+                iconImg.sprite = ui.GearIcon;
+                iconImg.preserveAspect = true;
             }
 
             // Crush Prompt (bottom center)
@@ -525,16 +604,32 @@ namespace Snake2048.EditorTools
             ApplyOutlineStyle(winText, outlineMat);
             var nextLevelBtn = CreateUiButton("NextLevelButton", winPanel.transform,
                 new Vector2(0.5f, 0.38f), new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(360f, 95f),
-                buttonSprite, "Next Level", 36f);
+                ui.PillButton, "Next Level", 36f);
             var nextLevelBtnText = nextLevelBtn.GetComponentInChildren<TMP_Text>();
             winPanel.SetActive(false);
 
             // Menu Panel
             var menuPanel = CreateFullScreenPanel("MenuPanel", canvasGo.transform, bgColor);
-            var titleTmp = CreateAnchoredText("TitleText", menuPanel.transform,
-                new Vector2(0.32f, 0.56f), new Vector2(0.32f, 0.56f), Vector2.zero, new Vector2(720f, 180f),
-                92f, Color.white, "2048NAKE");
-            ApplyOutlineStyle(titleTmp, outlineMat);
+            if (ui.Logo != null)
+            {
+                var logoGo = new GameObject("LogoImage");
+                logoGo.transform.SetParent(menuPanel.transform, false);
+                var logoRect = logoGo.AddComponent<RectTransform>();
+                logoRect.anchorMin = new Vector2(0.32f, 0.56f);
+                logoRect.anchorMax = new Vector2(0.32f, 0.56f);
+                logoRect.sizeDelta = new Vector2(720f, 170f);
+                var logoImg = logoGo.AddComponent<Image>();
+                logoImg.sprite = ui.Logo;
+                logoImg.preserveAspect = true;
+            }
+            else
+            {
+                var titleTmp = CreateAnchoredText("TitleText", menuPanel.transform,
+                    new Vector2(0.32f, 0.56f), new Vector2(0.32f, 0.56f), Vector2.zero, new Vector2(720f, 180f),
+                    92f, Color.white, "2048NAKE");
+                ApplyOutlineStyle(titleTmp, outlineMat);
+            }
+
             var subTmp = CreateAnchoredText("SubtitleText", menuPanel.transform,
                 new Vector2(0.32f, 0.41f), new Vector2(0.32f, 0.41f), Vector2.zero, new Vector2(400f, 100f),
                 52f, Color.white, "DEMO");
@@ -546,17 +641,21 @@ namespace Snake2048.EditorTools
 
             var playBtn = CreateUiButton("PlayButton", menuPanel.transform,
                 new Vector2(0.76f, 0.62f), new Vector2(0.76f, 0.62f), Vector2.zero, new Vector2(360f, 88f),
-                buttonSprite, "Play", 40f);
+                ui.PillButton, "Play", 40f);
             var settingsBtn = CreateUiButton("SettingsButton", menuPanel.transform,
                 new Vector2(0.76f, 0.49f), new Vector2(0.76f, 0.49f), Vector2.zero, new Vector2(360f, 88f),
-                buttonSprite, "Settings", 40f);
+                ui.PillButton, "Settings", 40f);
             var creditsBtn = CreateUiButton("CreditsButton", menuPanel.transform,
                 new Vector2(0.76f, 0.36f), new Vector2(0.76f, 0.36f), Vector2.zero, new Vector2(360f, 88f),
-                buttonSprite, "Credits", 40f);
+                ui.PillButton, "Credits", 40f);
 
-            var settingsPanel = CreatePopupPanel("SettingsPanel", menuPanel.transform, frameSprite,
-                "Controls:\nW / A / S / D : Move snake\nArrows / IJKL : Slide tiles\nZ : Undo   R : Restart", out Button closeSettingsBtn);
-            var creditsPanel = CreatePopupPanel("CreditsPanel", menuPanel.transform, frameSprite,
+            CreateIconSquareButton("HeartButton", menuPanel.transform, new Vector2(0.73f, 0.24f), ui.Keycap, ui.HeartIcon);
+            CreateIconSquareButton("GlobeButton", menuPanel.transform, new Vector2(0.79f, 0.24f), ui.Keycap, ui.GlobeIcon);
+
+            var settingsRefs = CreateSettingsModal(canvasGo.transform, ui, out GameObject settingsPanel, out Button closeSettingsBtn);
+            var pausePanel = CreatePauseModal(canvasGo.transform, ui, out Button closePauseBtn, out Button resumeBtn, out Button pauseSettingsBtn, out Button titleScreenBtn);
+            settingsPanel.transform.SetAsLastSibling();
+            var creditsPanel = CreatePopupPanel("CreditsPanel", menuPanel.transform, ui.CardBg,
                 "2048 Snake\nInspired by Sodoj & TrAceX", out Button closeCreditsBtn);
 
             // Wire GridManager
@@ -601,6 +700,11 @@ namespace Snake2048.EditorTools
             levelSo.FindProperty("goalText").objectReferenceValue = goalText;
             levelSo.FindProperty("progressText").objectReferenceValue = progressText;
             levelSo.FindProperty("levelTitleText").objectReferenceValue = levelTitleText;
+            levelSo.FindProperty("targetRow").objectReferenceValue = targetRowRect;
+            levelSo.FindProperty("targetPillSprite").objectReferenceValue = ui.TargetPillBg;
+            levelSo.FindProperty("progressSegmentsParent").objectReferenceValue = segRect;
+            levelSo.FindProperty("segmentEmptySprite").objectReferenceValue = ui.SegmentEmpty;
+            levelSo.FindProperty("segmentFilledSprite").objectReferenceValue = ui.SegmentFilled;
             levelSo.FindProperty("crushPrompt").objectReferenceValue = crushPrompt;
             levelSo.FindProperty("winPanel").objectReferenceValue = winPanel;
             levelSo.FindProperty("winText").objectReferenceValue = winText;
@@ -613,14 +717,31 @@ namespace Snake2048.EditorTools
             menuSo.FindProperty("levelManager").objectReferenceValue = levelManager;
             menuSo.FindProperty("menuPanel").objectReferenceValue = menuPanel;
             menuSo.FindProperty("hudPanel").objectReferenceValue = hudPanel;
+            menuSo.FindProperty("pausePanel").objectReferenceValue = pausePanel;
             menuSo.FindProperty("settingsPanel").objectReferenceValue = settingsPanel;
             menuSo.FindProperty("creditsPanel").objectReferenceValue = creditsPanel;
             menuSo.FindProperty("playButton").objectReferenceValue = playBtn;
             menuSo.FindProperty("settingsButton").objectReferenceValue = settingsBtn;
             menuSo.FindProperty("creditsButton").objectReferenceValue = creditsBtn;
             menuSo.FindProperty("hudSettingsButton").objectReferenceValue = hudSettingsBtn;
+            menuSo.FindProperty("closePauseButton").objectReferenceValue = closePauseBtn;
+            menuSo.FindProperty("resumeButton").objectReferenceValue = resumeBtn;
+            menuSo.FindProperty("pauseSettingsButton").objectReferenceValue = pauseSettingsBtn;
+            menuSo.FindProperty("titleScreenButton").objectReferenceValue = titleScreenBtn;
             menuSo.FindProperty("closeSettingsButton").objectReferenceValue = closeSettingsBtn;
             menuSo.FindProperty("closeCreditsButton").objectReferenceValue = closeCreditsBtn;
+            menuSo.FindProperty("sfxSlider").objectReferenceValue = settingsRefs.SfxSlider;
+            menuSo.FindProperty("musicSlider").objectReferenceValue = settingsRefs.MusicSlider;
+            menuSo.FindProperty("ambientSlider").objectReferenceValue = settingsRefs.AmbientSlider;
+            menuSo.FindProperty("sfxValueText").objectReferenceValue = settingsRefs.SfxValueText;
+            menuSo.FindProperty("musicValueText").objectReferenceValue = settingsRefs.MusicValueText;
+            menuSo.FindProperty("ambientValueText").objectReferenceValue = settingsRefs.AmbientValueText;
+            menuSo.FindProperty("swapControlsToggle").objectReferenceValue = settingsRefs.SwapControlsToggle;
+            menuSo.FindProperty("rapidInputsToggle").objectReferenceValue = settingsRefs.RapidInputsToggle;
+            menuSo.FindProperty("fullscreenToggle").objectReferenceValue = settingsRefs.FullscreenToggle;
+            menuSo.FindProperty("prevLanguageButton").objectReferenceValue = settingsRefs.PrevLanguageButton;
+            menuSo.FindProperty("nextLanguageButton").objectReferenceValue = settingsRefs.NextLanguageButton;
+            menuSo.FindProperty("languageText").objectReferenceValue = settingsRefs.LanguageText;
             menuSo.ApplyModifiedPropertiesWithoutUndo();
 
             SpawnDecorations();
@@ -679,6 +800,8 @@ namespace Snake2048.EditorTools
 
             var img = go.AddComponent<Image>();
             img.sprite = bgSprite;
+            if (bgSprite != null && bgSprite.border != Vector4.zero)
+                img.type = Image.Type.Sliced;
             img.color = bgSprite != null ? Color.white : new Color(0.93f, 0.91f, 0.85f, 1f);
 
             var btn = go.AddComponent<Button>();
@@ -771,6 +894,383 @@ namespace Snake2048.EditorTools
 
             popup.SetActive(false);
             return popup;
+        }
+
+        private static Button CreateIconSquareButton(string name, Transform parent, Vector2 anchor, Sprite bgSprite, Sprite iconSprite)
+        {
+            var btn = CreateUiButton(name, parent, anchor, anchor, Vector2.zero, new Vector2(72f, 72f), bgSprite, "", 20f);
+            if (iconSprite != null)
+            {
+                var iconGo = new GameObject("Icon");
+                iconGo.transform.SetParent(btn.transform, false);
+                var iconRect = iconGo.AddComponent<RectTransform>();
+                iconRect.anchorMin = Vector2.zero;
+                iconRect.anchorMax = Vector2.one;
+                iconRect.offsetMin = new Vector2(14f, 14f);
+                iconRect.offsetMax = new Vector2(-14f, -14f);
+                var iconImg = iconGo.AddComponent<Image>();
+                iconImg.sprite = iconSprite;
+                iconImg.preserveAspect = true;
+            }
+            return btn;
+        }
+
+        // private static GameObject CreatePauseModal(
+        //     Transform parent, UiSpriteSet ui,
+        //     out Button closePauseBtn, out Button resumeBtn, out Button pauseSettingsBtn, out Button titleScreenBtn)
+        // {
+        //     var panel = CreateFullScreenPanel("PausePanel", parent, new Color(0f, 0f, 0f, 0.35f));
+
+        //     closePauseBtn = CreateUiButton("ClosePauseButton", panel.transform,
+        //         new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(88f, 88f),
+        //         ui.EdgeTabLeft, "", 24f);
+        //     var closeRect = closePauseBtn.GetComponent<RectTransform>();
+        //     closeRect.pivot = new Vector2(0f, 0.5f);
+        //     closeRect.anchoredPosition = Vector2.zero;
+        //     if (ui.ArrowBackIcon != null)
+        //     {
+        //         var backGo = new GameObject("BackIcon");
+        //         backGo.transform.SetParent(closePauseBtn.transform, false);
+        //         var backRect = backGo.AddComponent<RectTransform>();
+        //         backRect.anchorMin = Vector2.zero;
+        //         backRect.anchorMax = Vector2.one;
+        //         backRect.offsetMin = new Vector2(18f, 18f);
+        //         backRect.offsetMax = new Vector2(-18f, -18f);
+        //         var backImg = backGo.AddComponent<Image>();
+        //         backImg.sprite = ui.ArrowBackIcon;
+        //         backImg.preserveAspect = true;
+        //     }
+
+        //     resumeBtn = CreateUiButton("ResumeButton", panel.transform,
+        //         new Vector2(0.84f, 0.62f), new Vector2(0.84f, 0.62f), Vector2.zero, new Vector2(360f, 84f),
+        //         ui.PillButton, "Resume", 36f);
+        //     pauseSettingsBtn = CreateUiButton("PauseSettingsButton", panel.transform,
+        //         new Vector2(0.84f, 0.50f), new Vector2(0.84f, 0.50f), Vector2.zero, new Vector2(360f, 84f),
+        //         ui.PillButton, "Settings", 36f);
+        //     titleScreenBtn = CreateUiButton("TitleScreenButton", panel.transform,
+        //         new Vector2(0.84f, 0.38f), new Vector2(0.84f, 0.38f), Vector2.zero, new Vector2(360f, 84f),
+        //         ui.PillButton, "Title screen", 36f);
+
+        //     panel.SetActive(false);
+        //     return panel;
+        // }
+
+        private static SettingsRefs CreateSettingsModal(Transform parent, UiSpriteSet ui, out GameObject panel, out Button closeBtn)
+        {
+            var refs = new SettingsRefs();
+            panel = CreateFullScreenPanel("SettingsPanel", parent, new Color(0f, 0f, 0f, 0.7f));
+
+            // Left-edge back tab
+            closeBtn = CreateUiButton("CloseSettingsButton", panel.transform,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(88f, 88f),
+                ui.EdgeTabLeft, "", 24f);
+            var closeRect = closeBtn.GetComponent<RectTransform>();
+            closeRect.pivot = new Vector2(0f, 0.5f);
+            closeRect.anchoredPosition = Vector2.zero;
+            if (ui.ArrowBackIcon != null)
+            {
+                var backGo = new GameObject("BackIcon");
+                backGo.transform.SetParent(closeBtn.transform, false);
+                var backRect = backGo.AddComponent<RectTransform>();
+                backRect.anchorMin = Vector2.zero;
+                backRect.anchorMax = Vector2.one;
+                backRect.offsetMin = new Vector2(18f, 18f);
+                backRect.offsetMax = new Vector2(-18f, -18f);
+                var backImg = backGo.AddComponent<Image>();
+                backImg.sprite = ui.ArrowBackIcon;
+                backImg.preserveAspect = true;
+            }
+
+            // Centered cream card
+            var cardGo = new GameObject("SettingsCard");
+            cardGo.transform.SetParent(panel.transform, false);
+            var cardRect = cardGo.AddComponent<RectTransform>();
+            cardRect.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRect.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRect.sizeDelta = new Vector2(960f, 680f);
+            var cardImg = cardGo.AddComponent<Image>();
+            cardImg.sprite = ui.CardBg;
+            cardImg.type = Image.Type.Sliced;
+            cardImg.color = new Color(0.957f, 0.945f, 0.925f, 1f);
+
+            Color darkBrown = new Color(0.23f, 0.15f, 0.09f, 1f);
+            var titleTmp = CreateAnchoredText("SettingsTitle", cardGo.transform,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(400f, 60f),
+                40f, darkBrown, "Settings");
+            titleTmp.fontStyle = FontStyles.Bold;
+
+            CreateSettingsDivider(cardGo.transform, -90f);
+            refs.SfxSlider = CreateSliderRow(cardGo.transform, "SfxRow", "SFX volume", -135f, ui, darkBrown, out refs.SfxValueText);
+            refs.MusicSlider = CreateSliderRow(cardGo.transform, "MusicRow", "Music volume", -205f, ui, darkBrown, out refs.MusicValueText);
+            refs.AmbientSlider = CreateSliderRow(cardGo.transform, "AmbientRow", "Ambient volume", -275f, ui, darkBrown, out refs.AmbientValueText);
+
+            CreateSettingsDivider(cardGo.transform, -320f);
+            refs.SwapControlsToggle = CreateToggleRow(cardGo.transform, "SwapControlsRow", "Swap controls", -365f, ui, darkBrown);
+            refs.RapidInputsToggle = CreateToggleRow(cardGo.transform, "RapidInputsRow", "Allow rapid inputs", -435f, ui, darkBrown);
+
+            CreateSettingsDivider(cardGo.transform, -480f);
+            CreateLanguageRow(cardGo.transform, -525f, ui, darkBrown, out refs.PrevLanguageButton, out refs.NextLanguageButton, out refs.LanguageText);
+            refs.FullscreenToggle = CreateToggleRow(cardGo.transform, "FullscreenRow", "Fullscreen", -595f, ui, darkBrown);
+
+            panel.SetActive(false);
+            return refs;
+        }
+
+        private static void CreateSettingsDivider(Transform parent, float yPos)
+        {
+            var div = new GameObject("Divider");
+            div.transform.SetParent(parent, false);
+            var rect = div.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, yPos);
+            rect.sizeDelta = new Vector2(840f, 2f);
+            div.AddComponent<Image>().color = new Color(0.84f, 0.81f, 0.77f, 1f);
+        }
+
+        private static Slider CreateSliderRow(Transform parent, string name, string label, float yPos, UiSpriteSet ui, Color textColor, out TMP_Text valueTmp)
+        {
+            var row = CreateSettingsRow(parent, name, label, yPos, textColor);
+
+            var sliderGo = new GameObject("Slider");
+            sliderGo.transform.SetParent(row.transform, false);
+            var sRect = sliderGo.AddComponent<RectTransform>();
+            sRect.anchorMin = new Vector2(0.5f, 0.5f);
+            sRect.anchorMax = new Vector2(0.5f, 0.5f);
+            sRect.anchoredPosition = new Vector2(80f, 0f);
+            sRect.sizeDelta = new Vector2(360f, 28f);
+
+            var bgGo = new GameObject("Background");
+            bgGo.transform.SetParent(sliderGo.transform, false);
+            var bgRect = bgGo.AddComponent<RectTransform>();
+            bgRect.anchorMin = Vector2.zero;
+            bgRect.anchorMax = Vector2.one;
+            bgRect.offsetMin = Vector2.zero;
+            bgRect.offsetMax = Vector2.zero;
+            var bgImg = bgGo.AddComponent<Image>();
+            bgImg.sprite = ui.SliderTrack;
+            bgImg.type = Image.Type.Sliced;
+
+            var fillArea = new GameObject("Fill Area");
+            fillArea.transform.SetParent(sliderGo.transform, false);
+            var faRect = fillArea.AddComponent<RectTransform>();
+            faRect.anchorMin = Vector2.zero;
+            faRect.anchorMax = Vector2.one;
+            faRect.offsetMin = Vector2.zero;
+            faRect.offsetMax = Vector2.zero;
+
+            var fillGo = new GameObject("Fill");
+            fillGo.transform.SetParent(fillArea.transform, false);
+            var fRect = fillGo.AddComponent<RectTransform>();
+            fRect.anchorMin = Vector2.zero;
+            fRect.anchorMax = Vector2.one;
+            fRect.offsetMin = Vector2.zero;
+            fRect.offsetMax = Vector2.zero;
+            var fImg = fillGo.AddComponent<Image>();
+            fImg.sprite = ui.SliderTrack;
+            fImg.type = Image.Type.Sliced;
+            fImg.color = new Color(0.54f, 0.52f, 0.50f, 1f);
+
+            var handleArea = new GameObject("Handle Slide Area");
+            handleArea.transform.SetParent(sliderGo.transform, false);
+            var haRect = handleArea.AddComponent<RectTransform>();
+            haRect.anchorMin = Vector2.zero;
+            haRect.anchorMax = Vector2.one;
+            haRect.offsetMin = new Vector2(12f, 0f);
+            haRect.offsetMax = new Vector2(-12f, 0f);
+
+            var handleGo = new GameObject("Handle");
+            handleGo.transform.SetParent(handleArea.transform, false);
+            var hRect = handleGo.AddComponent<RectTransform>();
+            hRect.sizeDelta = new Vector2(32f, 32f);
+            var hImg = handleGo.AddComponent<Image>();
+            hImg.sprite = ui.SliderHandle;
+            hImg.preserveAspect = true;
+
+            var slider = sliderGo.AddComponent<Slider>();
+            slider.fillRect = fRect;
+            slider.handleRect = hRect;
+            slider.targetGraphic = hImg;
+            slider.value = 0.5f;
+
+            valueTmp = CreateAnchoredText("ValueText", row.transform,
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(70f, 44f),
+                26f, textColor, "50");
+            valueTmp.GetComponent<RectTransform>().pivot = new Vector2(1f, 0.5f);
+            valueTmp.alignment = TextAlignmentOptions.Right;
+            return slider;
+        }
+
+        private static Toggle CreateToggleRow(Transform parent, string name, string label, float yPos, UiSpriteSet ui, Color textColor)
+        {
+            var row = CreateSettingsRow(parent, name, label, yPos, textColor);
+
+            var toggleGo = new GameObject("Toggle");
+            toggleGo.transform.SetParent(row.transform, false);
+            var tRect = toggleGo.AddComponent<RectTransform>();
+            tRect.anchorMin = new Vector2(1f, 0.5f);
+            tRect.anchorMax = new Vector2(1f, 0.5f);
+            tRect.pivot = new Vector2(1f, 0.5f);
+            tRect.anchoredPosition = Vector2.zero;
+            tRect.sizeDelta = new Vector2(44f, 44f);
+
+            var bgGo = new GameObject("Background");
+            bgGo.transform.SetParent(toggleGo.transform, false);
+            var bgRect = bgGo.AddComponent<RectTransform>();
+            bgRect.anchorMin = Vector2.zero;
+            bgRect.anchorMax = Vector2.one;
+            bgRect.offsetMin = Vector2.zero;
+            bgRect.offsetMax = Vector2.zero;
+            var bgImg = bgGo.AddComponent<Image>();
+            bgImg.sprite = ui.CheckboxBox;
+            bgImg.type = Image.Type.Sliced;
+
+            var checkGo = new GameObject("Checkmark");
+            checkGo.transform.SetParent(bgGo.transform, false);
+            var cRect = checkGo.AddComponent<RectTransform>();
+            cRect.anchorMin = Vector2.zero;
+            cRect.anchorMax = Vector2.one;
+            cRect.offsetMin = new Vector2(8f, 8f);
+            cRect.offsetMax = new Vector2(-8f, -8f);
+            var cImg = checkGo.AddComponent<Image>();
+            cImg.sprite = ui.CheckboxCheck;
+            cImg.preserveAspect = true;
+
+            var toggle = toggleGo.AddComponent<Toggle>();
+            toggle.targetGraphic = bgImg;
+            toggle.graphic = cImg;
+            toggle.isOn = false;
+            return toggle;
+        }
+
+        private static void CreateLanguageRow(
+            Transform parent, float yPos, UiSpriteSet ui, Color textColor,
+            out Button prevBtn, out Button nextBtn, out TMP_Text langTmp)
+        {
+            var row = CreateSettingsRow(parent, "LanguageRow", "Language", yPos, textColor);
+
+            nextBtn = CreateStepperButton("NextLangButton", row.transform, 0f, ui.Keycap, ui.ArrowStepper, true);
+            langTmp = CreateAnchoredText("LanguageValue", row.transform,
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-110f, 0f), new Vector2(120f, 44f),
+                26f, textColor, "English");
+            prevBtn = CreateStepperButton("PrevLangButton", row.transform, -176f, ui.Keycap, ui.ArrowStepper, false);
+        }
+
+        private static Button CreateStepperButton(string name, Transform parent, float xPos, Sprite bgSprite, Sprite arrowSprite, bool flipRight)
+        {
+            var btn = CreateUiButton(name, parent, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(xPos, 0f), new Vector2(44f, 44f), bgSprite, "", 20f);
+            btn.GetComponent<RectTransform>().pivot = new Vector2(1f, 0.5f);
+            if (arrowSprite != null)
+            {
+                var arrowGo = new GameObject("Arrow");
+                arrowGo.transform.SetParent(btn.transform, false);
+                var rect = arrowGo.AddComponent<RectTransform>();
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = new Vector2(10f, 10f);
+                rect.offsetMax = new Vector2(-10f, -10f);
+                if (flipRight) rect.localRotation = Quaternion.Euler(0f, 0f, 180f);
+                var img = arrowGo.AddComponent<Image>();
+                img.sprite = arrowSprite;
+                img.preserveAspect = true;
+            }
+            return btn;
+        }
+
+        private static GameObject CreatePauseModal(
+            Transform parent, UiSpriteSet ui,
+            out Button closePauseBtn, out Button resumeBtn, out Button pauseSettingsBtn, out Button titleScreenBtn)
+        {
+            var panel = CreateFullScreenPanel("PausePanel", parent, new Color(0f, 0f, 0f, 0.35f));
+
+            closePauseBtn = CreateUiButton("ClosePauseButton", panel.transform,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(88f, 88f),
+                ui.EdgeTabLeft, "", 24f);
+            var closeRect = closePauseBtn.GetComponent<RectTransform>();
+            closeRect.pivot = new Vector2(0f, 0.5f);
+            closeRect.anchoredPosition = Vector2.zero;
+            if (ui.ArrowBackIcon != null)
+            {
+                var backGo = new GameObject("BackIcon");
+                backGo.transform.SetParent(closePauseBtn.transform, false);
+                var backRect = backGo.AddComponent<RectTransform>();
+                backRect.anchorMin = Vector2.zero;
+                backRect.anchorMax = Vector2.one;
+                backRect.offsetMin = new Vector2(18f, 18f);
+                backRect.offsetMax = new Vector2(-18f, -18f);
+                var backImg = backGo.AddComponent<Image>();
+                backImg.sprite = ui.ArrowBackIcon;
+                backImg.preserveAspect = true;
+            }
+
+            resumeBtn = CreateUiButton("ResumeButton", panel.transform,
+                new Vector2(0.84f, 0.62f), new Vector2(0.84f, 0.62f), Vector2.zero, new Vector2(360f, 84f),
+                ui.PillButton, "Resume", 36f);
+            pauseSettingsBtn = CreateUiButton("PauseSettingsButton", panel.transform,
+                new Vector2(0.84f, 0.50f), new Vector2(0.84f, 0.50f), Vector2.zero, new Vector2(360f, 84f),
+                ui.PillButton, "Settings", 36f);
+            titleScreenBtn = CreateUiButton("TitleScreenButton", panel.transform,
+                new Vector2(0.84f, 0.38f), new Vector2(0.84f, 0.38f), Vector2.zero, new Vector2(360f, 84f),
+                ui.PillButton, "Title screen", 36f);
+
+            panel.SetActive(false);
+            return panel;
+        }
+
+        private static GameObject CreateSettingsRow(Transform parent, string name, string label, float yPos, Color textColor)
+        {
+            var row = new GameObject(name);
+            row.transform.SetParent(parent, false);
+            var rect = row.AddComponent<RectTransform>();
+            rect.anchorMin = new Vector2(0.5f, 1f);
+            rect.anchorMax = new Vector2(0.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, yPos);
+            rect.sizeDelta = new Vector2(840f, 54f);
+
+            var lbl = CreateAnchoredText("Label", row.transform,
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(280f, 44f),
+                26f, textColor, label);
+            lbl.GetComponent<RectTransform>().pivot = new Vector2(0f, 0.5f);
+            lbl.alignment = TextAlignmentOptions.Left;
+            return row;
+        }
+
+        private struct UiSpriteSet
+        {
+            public Sprite Logo;
+            public Sprite PillButton;
+            public Sprite CardBg;
+            public Sprite CardDockedRight;
+            public Sprite EdgeTabLeft;
+            public Sprite GearIcon;
+            public Sprite ArrowBackIcon;
+            public Sprite Keycap;
+            public Sprite TargetPillBg;
+            public Sprite SegmentEmpty;
+            public Sprite SegmentFilled;
+            public Sprite SliderTrack;
+            public Sprite SliderHandle;
+            public Sprite CheckboxBox;
+            public Sprite CheckboxCheck;
+            public Sprite ArrowStepper;
+            public Sprite HeartIcon;
+            public Sprite GlobeIcon;
+        }
+
+        private struct SettingsRefs
+        {
+            public Slider SfxSlider;
+            public Slider MusicSlider;
+            public Slider AmbientSlider;
+            public TMP_Text SfxValueText;
+            public TMP_Text MusicValueText;
+            public TMP_Text AmbientValueText;
+            public Toggle SwapControlsToggle;
+            public Toggle RapidInputsToggle;
+            public Toggle FullscreenToggle;
+            public Button PrevLanguageButton;
+            public Button NextLanguageButton;
+            public TMP_Text LanguageText;
         }
 
         private static void SpawnDecorations()
