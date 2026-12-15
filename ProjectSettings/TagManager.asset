@@ -8,6 +8,8 @@ TagManager:
   - Bird
   - Trampoline
   - Fish
+  - Enemy
+  - Blast
   layers:
   - Default
   - TransparentFX
