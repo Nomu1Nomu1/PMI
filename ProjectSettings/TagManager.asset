@@ -4,6 +4,10 @@
 TagManager:
   serializedVersion: 2
   tags:
+  - Obstacle
+  - Bird
+  - Trampoline
+  - Fish
   - Enemy
   - Blast
   layers:
