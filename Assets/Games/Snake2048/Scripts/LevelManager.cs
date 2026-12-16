@@ -344,6 +344,7 @@ namespace Snake2048
         /// [Untuk apa] Menggeser semua tile hewan ke satu arah (gaya 2048), menggabungkan hewan bernilai sama, dan mendeteksi jika ular tergencet.
         /// [Untuk siapa] Dipanggil oleh LevelManager.Update() saat pemain menekan arah geser.
         /// [Caranya bagaimana] Melakukan iterasi grid dari sisi yang berlawanan dengan arah geser agar tile depan bergerak lebih dulu, mengecek batas/rintangan/merge satu kali per sel, memicu efek partikel & SFX, serta membatalkan snapshot Undo jika tidak ada tile yang bergerak.
+        /// Animal Merge
         /// </summary>
         private void SlideTiles(Vector2Int dir)
         {
