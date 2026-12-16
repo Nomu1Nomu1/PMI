@@ -40,10 +40,6 @@ namespace Snake2048
         public Vector2Int FacingDir => facingDir;
         public List<Vector2Int> Cells => cells;
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Menyimpan skala awal kepala ular dan memastikan komponen LineRenderer tubuh siap dipakai.
         /// [Untuk siapa] Dipanggil otomatis oleh Unity saat objek Snake aktif.
@@ -54,10 +50,6 @@ namespace Snake2048
             if (head != null) headBaseScale = head.localScale;
             EnsureBodyLine();
         }
-
-
-
-
 
         /// <summary>
         /// [Untuk apa] Membuat dan mengonfigurasi LineRenderer agar tubuh ular tampil menyambung mulus dengan gradasi warna hijau.
@@ -78,20 +70,9 @@ namespace Snake2048
             bodyLine.sortingLayerName = "S2048_Snake";
             bodyLine.sortingOrder = 0;
 
-
-
-
-
             Shader shader = Shader.Find("Sprites/Default");
 
-
-
-
             if (shader != null) bodyLine.material = new Material(shader);
-
-
-
-
 
             var grad = new Gradient();
             grad.SetKeys(
@@ -104,10 +85,6 @@ namespace Snake2048
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             bodyLine.colorGradient = grad;
         }
-
-
-
-
 
         /// <summary>
         /// [Untuk apa] Mereset dan menempatkan ular di papan sesuai konfigurasi level atau snapshot Undo.
@@ -134,9 +111,6 @@ namespace Snake2048
 
             facingDir = startDir == Vector2Int.zero ? Vector2Int.down : startDir;
 
-
-
-
             float angle = DirectionToAngle(facingDir);
             targetHeadRot = Quaternion.Euler(0f, 0f, angle);
             startHeadRot = targetHeadRot;
@@ -152,10 +126,6 @@ namespace Snake2048
             UpdateBodyLine();
         }
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Membuat Transform jangkar tak terlihat untuk melacak posisi dunia tiap segmen tubuh ular selama animasi.
         /// [Untuk siapa] Dipanggil oleh Init() dan TryMove() saat ular memanjang.
@@ -169,20 +139,12 @@ namespace Snake2048
             return go.transform;
         }
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Mengecek apakah suatu sel grid sedang ditempati oleh bagian tubuh ular.
         /// [Untuk siapa] Dipanggil oleh LevelManager.SlideTiles() untuk mendeteksi apakah ular tergencet tile yang bergeser.
         /// [Caranya bagaimana] Memeriksa keberadaan koordinat c di dalam list cells.
         /// </summary>
         public bool ContainsCell(Vector2Int c) => cells.Contains(c);
-
-
-
-
 
         /// <summary>
         /// [Untuk apa] Menyembunyikan atau menampilkan kembali kepala dan garis tubuh ular saat status tergencet (Crushed) berubah.
@@ -195,10 +157,6 @@ namespace Snake2048
             if (bodyLine != null) bodyLine.enabled = !crushed;
         }
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Membaca input gerak ular, menginterpolasi animasi langkah ular, dan menjalankan efek punch kepala setelah makan.
         /// [Untuk siapa] Dipanggil otomatis oleh Unity setiap frame.
@@ -208,14 +166,7 @@ namespace Snake2048
         {
             if (level.IsInputBlocked || level.IsCrushed) return;
 
-
-
-
-
             Vector2Int input = ReadSnakeInput();
-
-
-
 
             if (input != Vector2Int.zero)
             {
@@ -226,9 +177,6 @@ namespace Snake2048
             if (isMoving)
             {
                 moveTimer += Time.deltaTime;
-
-
-
 
                 float t = Mathf.Clamp01(moveTimer / moveDuration);
                 float eased = t * t * (3f - 2f * t);
@@ -265,10 +213,6 @@ namespace Snake2048
             }
         }
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Menyinkronkan titik-titik vertex LineRenderer dengan posisi kepala dan semua anchor segmen saat ini.
         /// [Untuk siapa] Dipanggil oleh Init() dan Update() selama ular bergerak.
@@ -284,10 +228,6 @@ namespace Snake2048
                 bodyLine.SetPosition(i + 1, segments[i].position);
         }
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Membaca tombol arah gerak ular dari keyboard (W/A/S/D).
         /// [Untuk siapa] Dipanggil oleh SnakeController.Update().
@@ -302,10 +242,6 @@ namespace Snake2048
             return Vector2Int.zero;
         }
 
-
-
-
-
         /// <summary>
         /// [Untuk apa] Memvalidasi dan mengeksekusi satu langkah gerakan ular ke arah dir.
         /// [Untuk siapa] Dipanggil oleh SnakeController.Update() baik langsung maupun dari antrean input.
@@ -315,27 +251,13 @@ namespace Snake2048
         {
             if (level.IsFinished || level.IsInputBlocked || level.IsCrushed) return;
 
-
-
-
-
             Vector2Int next = cells[0] + dir;
-
-
-
 
             if (!grid.InBounds(next)) return;
             if (level.IsBlockedByHoleOrKeyhole(next)) return;
 
-
-
-
-
             AnimalTile animal = level.GetAnimalAt(next);
             bool grow = animal != null;
-
-
-
 
             if (grow && !level.CanEat(animal.Number))
             {
@@ -343,14 +265,7 @@ namespace Snake2048
                 return;
             }
 
-
-
-
-
             int solid = grow ? cells.Count : cells.Count - 1;
-
-
-
 
             for (int i = 0; i < solid; i++)
                 if (cells[i] == next) return;
@@ -369,9 +284,6 @@ namespace Snake2048
             {
                 level.Eat(animal);
                 punchTimer = 0.16f;
-
-
-
 
                 Vector3 tailStart = segments.Count > 0 ? segments[segments.Count - 1].position : head.position;
                 segments.Add(CreateSegmentAnchor(tailStart));
@@ -393,10 +305,6 @@ namespace Snake2048
             if (sfxSource != null && moveClip != null)
                 sfxSource.PlayOneShot(moveClip);
         }
-
-
-
-
 
         /// <summary>
         /// [Untuk apa] Mengonversi arah grid 2D menjadi sudut rotasi Z sprite kepala ular.
